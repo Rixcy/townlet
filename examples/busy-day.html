@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>A busy day in Townlet</title>
+<style>
+  body { margin: 0; }
+  #town { height: 100vh; }
+  nav { position: fixed; z-index: 1; top: 12px; left: 12px; display: flex; gap: 6px; font: 500 14px system-ui, sans-serif; }
+  button { padding: 7px 13px; border: 0; border-radius: 9px; background: rgb(12 26 36 / 0.78); color: #fff; font: inherit; cursor: pointer; }
+  button[aria-pressed='true'] { background: #fff; color: #10202b; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+</style>
+
+<nav aria-label="World">
+  <button data-world="cove">Cove</button>
+  <button data-world="mesa">Mesa</button>
+  <button data-world="circuit">Circuit</button>
+  <button id="night">Night</button>
+</nav>
+<div id="town"></div>
+
+<script src="../dist/townlet.js"></script>
+<script>
+  // Open it as busy-day.html?world=mesa&mode=night&size=30 to start somewhere else.
+  const query = new URLSearchParams(location.search);
+  let world = query.get('world') ?? 'cove';
+  let mode = query.get('mode') ?? 'day';
+
+  const town = Townlet.createTown('#town', { world: Townlet[world], mode });
+  Townlet.simulate(town, { size: Number(query.get('size') ?? 12), speed: Number(query.get('speed') ?? 1) });
+
+  const show = () => {
+    for (const button of document.querySelectorAll('[data-world]')) button.setAttribute('aria-pressed', button.dataset.world === world);
+    document.querySelector('#night').setAttribute('aria-pressed', mode === 'night');
+  };
+  document.querySelector('nav').addEventListener('click', ({ target }) => {
+    if (target.dataset.world) town.setWorld(Townlet[(world = target.dataset.world)]);
+    if (target.id === 'night') town.setMode((mode = mode === 'night' ? 'day' : 'night'));
+    show();
+  });
+  show();
+</script>
+</html>

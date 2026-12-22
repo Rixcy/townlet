@@ -1,0 +1,215 @@
+/** Opens every example the way a visitor would. Set BROWSER to webkit or firefox to use another browser than Chromium. */
+
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import test, { after, before } from 'node:test';
+import { chromium, firefox, webkit } from 'playwright';
+import { serve } from '../../examples/serve.js';
+
+/** @type {import('playwright').Browser} */
+let browser;
+before(async () => {
+  const other = { firefox, webkit }[process.env.BROWSER ?? ''];
+  browser = await (other ? other.launch() : chromium.launch({ channel: 'chromium', args: ['--enable-gpu', '--ignore-gpu-blocklist'] }));
+});
+after(() => browser.close());
+
+const example = (name) => new URL(`../../examples/${name}`, import.meta.url).href;
+
+/** Opens a page, and collects everything it complains about. */
+async function visit(t, url, options = {}) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...options });
+  t.after(() => page.close());
+  const complaints = [];
+  page.on('console', (message) => {
+    // The browser has remarks of its own, such as Chromium's without a graphics card and Firefox's about how shadows are drawn.
+    if (['warning', 'error'].includes(message.type()) && !/^\[(\.WebGL|JavaScript Warning)/.test(message.text())) complaints.push(message.text());
+  });
+  page.on('pageerror', (error) => complaints.push(error.message));
+  await page.goto(url);
+  return { page, complaints };
+}
+
+/** The label of a place, once it says all of this. */
+const label = (page, ...texts) => texts.reduce((labels, hasText) => labels.filter({ hasText }), page.locator('.label')).first();
+
+/** Where the labels of these places are, once they are all there. */
+async function spots(page, ...names) {
+  for (const name of names) await label(page, name).waitFor();
+  return Promise.all(names.map((name) => label(page, name).boundingBox()));
+}
+
+/** How many colours there are in the picture. An empty stage has one. */
+async function colours(page) {
+  const picture = (await page.locator('.stage').screenshot()).toString('base64');
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const context = Object.assign(document.createElement('canvas'), { width: 96, height: 54 }).getContext('2d');
+    context.drawImage(image, 0, 0, 96, 54);
+    return new Set(new Uint32Array(context.getImageData(0, 0, 96, 54).data.buffer)).size;
+  }, picture);
+}
+
+/** Starts an example that is a server, and tells where it is. */
+async function start(t, file, args = [], env = {}) {
+  const server = spawn(process.execPath, [file, ...args], { cwd: new URL('../..', import.meta.url), env: { ...process.env, PORT: '0', ...env }, stdio: ['ignore', 'pipe', 'inherit'] });
+  t.after(() => server.kill());
+  const [said] = await once(server.stdout, 'data');
+  return String(said).match(/http\S+/)[0];
+}
+
+test('script-tag.html shows three places, and a fire that goes out', async (t) => {
+  const { page, complaints } = await visit(t, example('script-tag.html'));
+  await label(page, 'Checkout API', 'Working').waitFor();
+  await label(page, 'Login page', 'Needs you').waitFor();
+  await label(page, 'Search', 'In review').waitFor();
+  assert.ok((await colours(page)) > 300, 'nothing was drawn');
+  await label(page, 'Login page', 'Working').waitFor();
+
+  // A canvas that gets another size is empty. It has to be drawn again before the browser shows it.
+  const resized = page.evaluate(() => new Promise((resolve) => {
+    const canvas = document.querySelector('.townlet').shadowRoot.querySelector('canvas');
+    let calls = 0;
+    new ResizeObserver(() => calls++ && resolve(canvas.toDataURL().length)).observe(canvas);
+  }));
+  await page.waitForTimeout(100);
+  await page.setViewportSize({ width: 1000, height: 700 });
+  assert.ok((await resized) > 100000, 'the picture was empty after a resize');
+  assert.deepEqual(complaints, []);
+});
+
+test('busy-day.html moves to another world, and says everything in its details', async (t) => {
+  const { page, complaints } = await visit(t, example('busy-day.html?size=20'));
+  await label(page, 'Old Town', '9 done').waitFor();
+  const crowd = await page.locator('.label').count();
+  assert.ok(crowd > 14, `${crowd} labels`);
+  for (const world of ['Mesa', 'Circuit']) await page.getByRole('button', { name: world }).click();
+  await page.getByRole('button', { name: 'Night' }).click();
+  await page.waitForFunction(() => document.querySelector('.townlet').shadowRoot.querySelectorAll('canvas').length === 1);
+  assert.ok((await page.locator('.label').count()) > 14, 'places got lost on the way');
+  assert.ok((await colours(page)) > 300, 'nothing was drawn');
+
+  // Everything the town shows can be reached with the keyboard.
+  await page.getByRole('button', { name: 'Details' }).focus();
+  await page.keyboard.press('Enter');
+  const first = page.locator('.details li button').first();
+  assert.match(await first.textContent(), /Needs you/, 'whoever needs someone comes first');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('.details li button[aria-expanded=true] + div').isVisible(), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.details').isVisible(), false);
+  assert.equal(await page.evaluate(() => document.activeElement.shadowRoot.activeElement.textContent), 'Details');
+  assert.deepEqual(complaints, []);
+});
+
+test('my-world.html draws every state, and lets time pass for a picture', async (t) => {
+  const { page, complaints } = await visit(t, example('my-world.html'));
+  for (const [name, words] of Object.entries({ planning: 'Planning', working: 'Working', reviewing: 'In review', waiting: 'Needs you', ready: 'Ready', done: 'Done', failed: 'Failed' })) {
+    await label(page, `A ${name} place`, words).waitFor();
+  }
+  assert.ok((await colours(page)) > 300, 'nothing was drawn');
+  for (const seconds of [0.4, 3, 7]) {
+    // A canvas only holds its picture until the browser has shown it, so an empty one means that nothing was drawn just now.
+    const size = await page.evaluate((s) => {
+      town.advance(s);
+      return document.querySelector('.townlet').shadowRoot.querySelector('canvas').toDataURL().length;
+    }, seconds);
+    assert.ok(size > 100000, `no picture after ${seconds} seconds`);
+  }
+  assert.deepEqual(complaints, []);
+});
+
+test('what shines at night does so in its own colour', async (t) => {
+  const { page, complaints } = await visit(t, example('script-tag.html'));
+  /** How much of the picture a large lamp in the middle of town fills with a colour. */
+  const share = (look, night, wanted) => page.evaluate(({ look, night, wanted }) => {
+    const parts = { landmark: (kit) => kit.ball(look.color ?? 'wall', 3, [0, 3, 0], look) };
+    const lamps = Townlet.createTown('#town', { mode: 'night', world: Townlet.defineWorld({ id: 'lamps', night, parts }) });
+    lamps.set([]);
+    lamps.advance(1);
+    const canvas = [...document.querySelectorAll('.townlet')].at(-1).shadowRoot.querySelector('canvas');
+    const context = Object.assign(document.createElement('canvas'), { width: 160, height: 90 }).getContext('2d');
+    context.drawImage(canvas, 0, 0, 160, 90);
+    const { data } = context.getImageData(0, 0, 160, 90);
+    lamps.destroy();
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (wanted.every((v, k) => Math.abs(v - data[i + k]) < 12)) count++;
+    return count / (data.length / 4);
+  }, { look, night, wanted });
+  const red = [224, 32, 32];
+  assert.ok((await share({ color: '#e02020', glow: 1 }, {}, red)) > 0.02, 'a glowing piece');
+  assert.ok((await share({ lit: '#e02020' }, {}, red)) > 0.02, 'a piece that lights up in a colour of its own');
+  assert.ok((await share({ lit: true }, { light: '#e02020' }, red)) > 0.02, 'a lamp in a night with other lights');
+  assert.deepEqual(complaints, []);
+});
+
+test('the board writes numbers the way the visitor does', async (t) => {
+  const { page, complaints } = await visit(t, example('script-tag.html'), { locale: 'de-DE' });
+  await page.evaluate(() => town.apply([
+    { type: 'stat', id: 'cost', value: 1234.5, format: 'EUR' },
+    { type: 'stat', id: 'teams', value: { Web: 21, Data: 5, Mobile: 4, Platform: 3 } },
+  ]));
+  await page.locator('.bars li').first().waitFor();
+  assert.equal(await page.locator('.figure strong').getAttribute('aria-label'), '1.234,50\u00a0€');
+  assert.deepEqual(await page.locator('.bars b').allTextContents(), ['64\u00a0%', '15\u00a0%', '12\u00a0%', '9\u00a0%']);
+  assert.deepEqual(complaints, []);
+});
+
+test('live.js sends a town that is there at once', async (t) => {
+  const { page, complaints } = await visit(t, await start(t, 'examples/live.js'));
+  await label(page, 'Old Town', 'done').waitFor();
+  await page.getByText('Shipped today').waitFor();
+  assert.ok((await page.locator('.label').count()) > 8);
+  assert.deepEqual(complaints, []);
+});
+
+test('live.html puts every place back on its own plot after a reload', async (t) => {
+  const { url, send, close } = await serve(0);
+  t.after(close);
+  for (const id of ['a', 'b', 'c', 'd']) send({ type: 'place', id, name: `Place ${id}` });
+  const { page, complaints } = await visit(t, url, { reducedMotion: 'reduce' });
+  await label(page, 'Place b').waitFor();
+  send({ type: 'gone', id: 'b' });
+  await label(page, 'Place b').waitFor({ state: 'detached' });
+  // The newcomer takes the gap. Without a memory, a reload would hand out the plots in another order.
+  send({ type: 'place', id: 'e', name: 'Place e' });
+  const names = ['Place a', 'Place c', 'Place d', 'Place e'];
+  const before = await spots(page, ...names);
+  await page.reload();
+  const after = await spots(page, ...names);
+  before.forEach(({ x, y }, i) => assert.ok(Math.hypot(x - after[i].x, y - after[i].y) < 3, `${names[i]} moved`));
+  assert.deepEqual(complaints, []);
+});
+
+test('ci.js turns runs into places and their jobs into a crew', async (t) => {
+  const run = (id, status, conclusion, minutes) => ({
+    id, status, conclusion, name: `Run ${id}`, display_title: 'Fix a typo', html_url: `https://example.com/${id}`, actor: { login: 'ada' },
+    head_branch: 'main', head_sha: 'abcdef1234567', event: 'push', updated_at: new Date(Date.now() - minutes * 60000).toISOString(),
+  });
+  const answers = {
+    '/repos/some/thing/actions/runs?per_page=30': { workflow_runs: [run(1, 'in_progress', null, 1), run(2, 'completed', 'failure', 5), run(3, 'completed', 'success', 9), run(4, 'completed', 'success', 600)] },
+    '/repos/some/thing/actions/runs/1/jobs?per_page=30': { jobs: [{ id: 11, name: 'lint', status: 'completed' }, { id: 12, name: 'test', status: 'in_progress' }] },
+  };
+  const github = createServer((request, response) => {
+    const answer = request.headers.authorization === 'Bearer secret' && answers[request.url];
+    response.writeHead(answer ? 200 : 404, { 'content-type': 'application/json' }).end(JSON.stringify(answer || {}));
+  }).listen(0);
+  t.after(() => github.close());
+  await once(github, 'listening');
+
+  const url = await start(t, 'examples/ci.js', ['some/thing'], { GITHUB_TOKEN: 'secret', GITHUB_API: `http://localhost:${github.address().port}` });
+  const { page, complaints } = await visit(t, url);
+  await label(page, 'Run 1', 'Working').waitFor();
+  await label(page, 'Run 2', 'Failed').waitFor();
+  await label(page, 'Run 3', 'Done').waitFor();
+  assert.equal(await label(page, 'Run 4').count(), 0, 'an old run is still there');
+  await label(page, 'Run 1').click();
+  await page.locator('.details li li', { hasText: 'lint' }).waitFor();
+  await page.locator('.details li li', { hasText: 'test' }).waitFor();
+  assert.deepEqual(complaints, []);
+});
