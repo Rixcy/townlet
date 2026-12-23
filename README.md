@@ -78,7 +78,7 @@ Or make yours at [townlet.rickbooth.me](https://townlet.rickbooth.me/#make) firs
   <a href="https://townlet.rickbooth.me/#make">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/maker/night.webp">
-      <img src=".github/maker/day.webp" width="100%" alt="The page where you make your own. A name stands there as a town, with a building for every letter. Under it you write that name, mix five colours and pick one of eleven worlds.">
+      <img src=".github/maker/day.webp" width="100%" alt="The page where you make your own. A name stands there as a town, with a building for every letter. Under it you write that name, mix five colours and pick a world.">
     </picture>
   </a>
 </p>
@@ -172,7 +172,7 @@ const candy = defineWorld({
 createTown('#town', { world: candy });
 ```
 
-Townlet makes every other colour from those, and the night as well. These seven are a few colours and a word or two each. The letters come from [townlet.rickbooth.me](https://townlet.rickbooth.me/#make), where you can try all of them on.
+Townlet makes every other colour from those, and the night as well. These seven are a few colours and a word or two each. Try a world on your own word at [townlet.rickbooth.me](https://townlet.rickbooth.me/#make).
 
 <p align="center">
   <picture>
@@ -260,6 +260,8 @@ town.destroy();
 | [`script-tag.html`](examples/script-tag.html) | The smallest page |
 | [`busy-day.html`](examples/busy-day.html) | A made-up busy day, in all three worlds, in 3D and in 2D |
 | [`my-world.html`](examples/my-world.html) | A world of your own to start from |
+| [Beat Bay](examples/beat-bay/) | Mix a track on six musical islands. Each instrument is a place. |
+| [Star Post](examples/star-post/) | Plan a mail route around six planets. A delivery changes a place's state. |
 | [`live.js`](examples/live.js) | A server that sends events. This is what `npm start` runs. |
 | [`ci.js`](examples/ci.js) | The CI of any GitHub repository: `node examples/ci.js nodejs/node` |
 

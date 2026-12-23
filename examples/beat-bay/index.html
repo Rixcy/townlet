@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Beat Bay · A Townlet instrument</title>
+  <link rel="stylesheet" href="bay.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <h1 aria-label="Beat Bay">
+          <svg viewBox="0 0 340 94" aria-hidden="true" fill-rule="evenodd" stroke-linejoin="round" stroke-linecap="round">
+            <defs>
+              <path id="b" d="M6 1Q-1 1 0 9L1 47Q1 54 8 54H24C46 54 48 33 36 27C46 16 39 1 24 1ZM15 13H21C28 13 28 22 21 22H15ZM15 32H22C30 32 30 42 22 42H15Z"/>
+              <path id="a" d="M13 6Q15 0 21 0H27Q33 0 35 7L48 47Q50 54 42 54H38Q33 54 32 48L31 45H17L16 49Q15 54 9 54H5Q-2 54 0 47ZM19 33H29L24 15Z"/>
+              <g id="beat">
+                <use href="#b" transform="translate(11 21) rotate(-8 20 26)"/>
+                <path transform="translate(54 18) rotate(-3 18 26)" d="M7 0H31Q37 0 37 7Q37 14 31 14H15V21H28Q34 21 34 27Q34 33 28 33H15V40H31Q38 40 38 47Q38 54 31 54H7Q0 54 0 47V7Q0 0 7 0Z"/>
+                <use href="#a" transform="translate(94 17) rotate(3 24 26)"/>
+                <path transform="translate(134 16) rotate(-3 21 26)" d="M7 0H37Q44 0 44 7Q44 15 37 15H30V47Q30 54 22 54Q14 54 14 47V15H7Q0 15 0 7Q0 0 7 0Z"/>
+              </g>
+              <g id="bay">
+                <use href="#b" transform="translate(191 14) rotate(-7 20 26)"/>
+                <use href="#a" transform="translate(234 15) rotate(3 24 26)"/>
+                <path transform="translate(273 14) rotate(7 22 26)" d="M15 34L1 11Q-3 3 6 0Q13 -2 16 6L23 20L30 5Q34 -3 42 1Q49 4 45 12L31 34V47Q31 55 23 55Q15 55 15 47Z"/>
+              </g>
+              <g id="letters"><use href="#beat"/><use href="#bay"/></g>
+            </defs>
+            <g stroke="#112548" fill="#112548" stroke-width="9">
+              <use href="#letters" y="6"/>
+              <use href="#letters"/>
+            </g>
+            <use href="#beat" y="4" fill="#8bcfef"/>
+            <use href="#bay" y="4" fill="#f3832f"/>
+            <use href="#beat" fill="#fffef0"/>
+            <use href="#bay" fill="#ffdf40"/>
+            <path d="M197 30V23L209 21M255 22H262M307 23L303 31" fill="none" stroke="#fff6a4" stroke-width="4"/>
+            <path fill="#ffed67" stroke="#112548" stroke-width="3" d="M182 4Q182 14 192 15Q182 16 182 27Q181 16 172 15Q181 14 182 4Z M321 48Q322 60 334 61Q322 62 321 74Q320 62 308 61Q320 60 321 48Z"/>
+          </svg>
+        </h1>
+        <p id="hint">Hit play. Tap islands to mix.</p>
+      </div>
+      <div class="options">
+        <button class="round" id="night" aria-label="Night mode" aria-pressed="false" title="Night mode">
+          <svg viewBox="0 0 28 28" class="moon" aria-hidden="true">
+            <path fill="#494595" d="M14 3A11.2 11.2 0 1 0 25 16 9 9 0 0 1 14 3Z"/>
+            <path fill="#ffdc43" stroke-width="1.7" d="m21 2 1.3 3.8L26 7l-3.7 1.3L21 12l-1.3-3.7L16 7l3.7-1.2Z"/>
+          </svg>
+          <svg viewBox="0 0 28 28" class="sun" aria-hidden="true"><circle cx="14" cy="14" r="6.4" fill="#ffdc43"/><path d="M14 1v3m0 20v3M1 14h3m20 0h3M5 5l2 2m14 14 2 2M5 23l2-2M21 7l2-2"/></svg>
+        </button>
+        <button class="round" id="help" aria-label="How to play" title="How to play">
+          <svg viewBox="0 0 28 28" aria-hidden="true"><path stroke-width="4" d="M8.2 9.4C8.9 1.4 21 2 20 9.4c-.5 3.3-6 3.4-6 7.4M14 23h.1"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section id="map" aria-label="Island band">
+      <div id="town"></div>
+      <div id="toast" role="status"></div>
+    </section>
+
+    <section id="console" aria-label="Mixing desk">
+      <div id="editor" hidden>
+        <div class="editor-head">
+          <h2>Beat studio</h2>
+          <p>Tap a pad to add or skip a note.</p>
+          <div id="banks" role="group" aria-label="Steps">
+            <button aria-pressed="true">1–8</button><button aria-pressed="false">9–16</button>
+          </div>
+          <button id="reset" title="Restore the original song">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg> Reset
+          </button>
+        </div>
+        <div id="rows"></div>
+      </div>
+      <div class="deck">
+        <button id="play" aria-label="Play" title="Play (Space)">
+          <svg viewBox="0 0 32 32" class="start" aria-hidden="true"><path d="M8 5 27 16 8 27Z"/></svg>
+          <svg viewBox="0 0 32 32" class="pause" aria-hidden="true"><path d="M7 6h5v20H7zm13 0h5v20h-5z"/></svg>
+        </button>
+        <div class="radio">
+          <button id="prev" aria-label="Previous song" title="Previous song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <div class="dial">
+            <h2 id="song" aria-live="polite"></h2>
+            <div id="lights" aria-hidden="true"></div>
+          </div>
+          <button id="next" aria-label="Next song" title="Next song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+        <div class="tempo" role="group" aria-label="Tempo">
+          <button id="slower" title="Slower" aria-label="Slower"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+          <div><span id="bpm"></span><small>BPM</small></div>
+          <button id="faster" title="Faster" aria-label="Faster"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>
+        </div>
+        <button id="remix" class="key" title="Shuffle the rhythms">
+          <svg viewBox="0 0 28 28" aria-hidden="true"><g transform="rotate(-16 14 14)"><rect x="4" y="4" width="20" height="20" rx="5" fill="#fff9ee"/><path stroke-width="3.6" d="M9.5 9.5h.1M14 14h.1M18.5 18.5h.1"/></g></svg>
+          Remix
+        </button>
+        <button id="studio" class="key" aria-expanded="false" aria-controls="editor">
+          <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 4v20m9-20v20m9-20v20"/><g fill="#fff9ee"><circle cx="5" cy="11" r="3"/><circle cx="14" cy="18" r="3"/><circle cx="23" cy="9" r="3"/></g></svg>
+          Studio
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <template id="island">
+    <button class="island">
+      <span class="chip">
+        <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <svg class="mute" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 8h4l5-4v14l-5-4H2Z" fill="currentColor"/><path d="m15 9 5 5m0-5-5 5"/></svg>
+        <span class="name"></span>
+      </span>
+    </button>
+  </template>
+  <template id="dj">
+    <button class="island dj" aria-label="DJ drop" title="Bring the whole band back (D)">
+      <span class="chip"><svg viewBox="0 0 20 22" aria-hidden="true"><path d="M11 2 2 13h7l-1 7L18 9h-8Z"/></svg><span class="name">Drop!</span></span>
+    </button>
+  </template>
+  <template id="note">
+    <svg class="note" aria-hidden="true" viewBox="0 0 26 30"><path d="M11 18V5l12-3v7l-7 2v11c0 7-14 9-14 1 0-4 4-6 9-5Z"/></svg>
+  </template>
+
+  <dialog id="guide" aria-labelledby="how">
+    <div class="title-row">
+      <h2 id="how">How to jam</h2>
+      <button id="close" aria-label="Close help"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="m5 5 12 12m0-12L5 17"/></svg></button>
+    </div>
+    <p><b>Press play</b>, then tap any instrument to take it out of the mix. Tap again to bring it back.</p>
+    <p><b>Tap the octopus</b> for a drumroll. After four beats, the whole band drops back in.</p>
+    <p><b>Remix</b> shuffles the rhythms. Open <b>Studio</b> to write your own on the pads, one row per island.</p>
+    <div class="shortcuts"><kbd>Space</kbd> Play / pause <kbd>1–6</kbd> Islands <kbd>D</kbd> Drop</div>
+    <label><input type="checkbox" id="motion"> Animate the islands</label>
+    <footer>Built with <b>Townlet</b>. Each instrument is a place. Add notes in Studio and watch its crowd grow.</footer>
+  </dialog>
+  <script src="../../dist/townlet.js"></script>
+  <script src="../pins.js"></script>
+  <script src="bay.js"></script>
+  <script src="music.js"></script>
+  <script src="desk.js"></script>
+</body>
+</html>

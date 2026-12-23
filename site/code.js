@@ -1,5 +1,7 @@
 /** Gives code its colours: words that name something, values, and the seven states in the colours of the town. */
 
+export const $ = (/** @type {string} */ what, /** @type {ParentNode} */ where = document) => /** @type {HTMLElement} */ (where.querySelector(what));
+
 const STATES = new Set(['planning', 'working', 'reviewing', 'waiting', 'ready', 'done', 'failed']);
 /** A remark, a text with or without a colon after it, a number, a word with or without one, and everything else. */
 const TOKEN = /(\/\/.*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')(?=(\s*:)?)|(-?\d[\d.]*)|([\w$]+)(?=(\s*[:(])?)|(\s+)|(.)/g;
@@ -39,7 +41,8 @@ export async function copy(text) {
     // Without permission, or on a page that is not secure, the old way often still works.
     const area = Object.assign(document.createElement('textarea'), { value: text });
     area.style.cssText = 'position:fixed;opacity:0';
-    document.body.append(area);
+    // Outside the active dialog a text area cannot take focus.
+    (document.activeElement?.closest('dialog') ?? document.body).append(area);
     area.select();
     const done = document.execCommand('copy');
     area.remove();

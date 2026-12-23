@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Star Post · A Townlet delivery puzzle</title>
+  <link rel="stylesheet" href="post.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <h1 aria-label="Star Post">
+          <svg viewBox="0 0 376 82" fill-rule="evenodd" stroke-linejoin="round" aria-hidden="true">
+            <defs>
+              <path id="s" d="M35 2C28 -1 4 -3 3 15C2 31 23 29 22 36Q21 41 3 35L1 48C16 54 36 52 37 35C38 19 17 20 18 14Q19 10 33 15Z"/>
+              <path id="t" d="M0 1H39V14H27V50H12V14H0Z"/>
+              <g id="star">
+                <use href="#s"/><use href="#t" x="39"/>
+                <path transform="translate(73 0)" d="M0 50 15 1H35L50 50H34L32 43H18L16 50ZM21 32H29L25 15Z"/>
+                <path transform="translate(126 0)" d="M0 1H20C42 -1 47 22 34 32L44 50H27L20 36H15V50H0ZM15 13V24H20C28 24 28 13 20 13Z"/>
+              </g>
+              <g id="post">
+                <path d="M0 1H20C48 0 47 38 20 38H15V50H0ZM15 13V26H19C28 26 28 13 19 13Z"/>
+                <circle cx="68" cy="25.5" r="26"/>
+                <use href="#s" x="96"/><use href="#t" x="135"/>
+              </g>
+              <g id="letters"><use href="#star"/><use href="#post" x="181"/></g>
+            </defs>
+            <g transform="translate(16 12) skewX(-10)">
+              <use href="#letters" y="7" fill="#181340" stroke="#181340" stroke-width="10"/>
+              <use href="#letters" fill="#181340" stroke="#181340" stroke-width="10"/>
+              <use href="#letters" y="5" fill="#fa4a52"/>
+              <use href="#star" fill="#fff8d8"/>
+              <use href="#post" x="181" fill="#ffde44"/>
+              <path fill="#f0304a" stroke="#f0304a" stroke-width="2" d="m249 11 4 9 11 1-8 8 2 10-9-5-10 5 2-10-7-8 10-1Z"/>
+              <path fill="#fff8d8" d="m249 15 3 8 9 0-7 5 2 8-7-5-7 5 2-8-7-5 9 0Z"/>
+            </g>
+          </svg>
+        </h1>
+        <p id="task" aria-live="polite">Tap a planet to deliver mail.</p>
+      </div>
+      <div class="tools">
+        <button id="sound" class="round" aria-label="Sound" aria-pressed="true" title="Sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 9h4l6-5v16l-6-5H2Z" fill="currentColor"/>
+            <path class="on" d="M16 9q3 3 0 6M19 6q6 6 0 12"/>
+            <path class="off" d="m16 9 6 6m0-6-6 6"/>
+          </svg>
+        </button>
+        <button id="help" class="round" aria-label="How to play" title="How to play">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.4" d="M7 8C7 1 18 2 17 8c-.5 3-5 3-5 6m0 5.5h.1"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="town" role="group" aria-label="Delivery stops"></div>
+    <div id="home" aria-hidden="true"></div>
+    <svg id="flight" aria-hidden="true"><path/></svg>
+    <div id="rocket" aria-hidden="true">
+      <svg viewBox="0 0 86 60" stroke="#1a133b" stroke-width="3" stroke-linejoin="round">
+        <path fill="#ffab24" d="M36 22Q17 17 3 30q16 12 33 8Z"/>
+        <path fill="#fff29c" stroke="none" d="M31 26Q23 23 13 30q10 6 18 4Z"/>
+        <path fill="#5962a8" d="M25 19h14v22H25Z"/>
+        <path fill="#ff3f59" d="M54 16Q42 0 19 4l11 17v18L19 56Q42 60 54 44Z"/>
+        <path fill="#fff7dd" d="M31 17q32-11 52 13Q63 54 31 43Z"/>
+        <path fill="#ff425b" d="M65 17q10 3 18 13-8 10-18 13Z"/>
+        <circle cx="49" cy="30" r="8" fill="#67dfff"/>
+        <circle cx="47" cy="27" r="2.5" fill="white" stroke="none"/>
+      </svg>
+    </div>
+    <div id="notice" role="status"></div>
+
+    <section class="paper" aria-label="Post run" aria-live="polite">
+      <div class="stamp"><b>Run</b> <strong id="run">1/6</strong></div>
+      <div class="readout" id="mail">
+        <h2><span id="count">0/6</span> delivered</h2>
+        <div id="letters-out" aria-hidden="true"></div>
+      </div>
+      <div class="readout" id="power">
+        <h2><svg viewBox="0 0 16 21" aria-hidden="true"><path d="M9 1 1 12h6l-1 8 9-12H9Z" fill="#ffce30"/></svg><span id="fuel">8</span> fuel left</h2>
+        <div id="gauge" aria-hidden="true"></div>
+      </div>
+      <div id="result" hidden><h2></h2><p></p></div>
+      <div class="actions">
+        <button id="undo" disabled title="Undo the last delivery">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 9"/></svg>Undo
+        </button>
+        <button id="again" disabled aria-label="Restart run" title="Restart run">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
+        </button>
+        <button id="next" hidden>Next run</button>
+      </div>
+    </section>
+  </main>
+
+  <template id="stop">
+    <button class="planet">
+      <span class="tag">
+        <b></b>
+        <span class="cost"><svg viewBox="0 0 16 21" aria-hidden="true"><path d="M9 1 1 12h6l-1 8 9-12H9Z" fill="#ffde44" stroke="#ffde44"/></svg><span></span></span>
+        <span class="tick"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 10 5 5 9-10"/></svg></span>
+      </span>
+    </button>
+  </template>
+  <template id="letter">
+    <svg viewBox="0 0 28 21" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="25" height="18" rx="3"/>
+      <path d="m3 4 11 8L25 4" fill="none"/>
+    </svg>
+  </template>
+  <dialog id="guide" aria-labelledby="how">
+    <form method="dialog">
+      <h2 id="how">Your post run</h2>
+      <button aria-label="Close help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+    </form>
+    <p>Deliver one letter to <b>each planet</b> on a single tank. Tap a planet to fly there.</p>
+    <p>The bolt shows the fuel you’ll spend. The first flight costs one. After that, fly to a neighbour for one, skip a planet for two or cross the ring for three.</p>
+    <p>On later runs, a numbered planet needs its letter at that exact stop. <b>Undo</b> a flight to get its fuel back.</p>
+    <label><input id="motion" type="checkbox"> Animate the galaxy</label>
+    <footer>Built with <b>Townlet</b>. Every planet is a place. A delivery changes its state and raises a flag.</footer>
+  </dialog>
+  <script src="../../dist/townlet.js"></script>
+  <script src="../pins.js"></script>
+  <script src="planets.js"></script>
+  <script src="post.js"></script>
+</body>
+</html>

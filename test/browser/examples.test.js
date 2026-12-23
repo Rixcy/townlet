@@ -84,7 +84,8 @@ test('script-tag.html shows three places, and a fire that goes out', async (t) =
     let calls = 0;
     new ResizeObserver(() => calls++ && resolve(canvas.toDataURL().length)).observe(canvas);
   }));
-  await page.waitForTimeout(100);
+  // Give the observer its first delivery even when a frame takes longer than 100 ms.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await page.setViewportSize({ width: 1000, height: 700 });
   assert.ok((await resized) > 100000, 'the picture was empty after a resize');
   assert.deepEqual(complaints, []);
@@ -156,6 +157,45 @@ test('my-world.html is a flat map in 2D, and stands up again in 3D', async (t) =
   const again = await look();
   assert.ok(again.uneven < 1.02, `the map is ${again.uneven} uneven after a swap`);
   assert.ok((await colours(page)) > 300, 'nothing was drawn');
+  assert.deepEqual(complaints, []);
+});
+
+test('Beat Bay keeps the islands and the mixing desk in time', async (t) => {
+  const { page, complaints } = await visit(t, example('beat-bay/index.html'), { reducedMotion: 'reduce' });
+  const island = page.locator('#town').getByRole('button', { name: 'Bass' });
+  await island.click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await page.locator('#lights .now').waitFor();
+  await page.getByRole('button', { name: 'Studio' }).click();
+  const bass = page.locator('#editor').getByRole('button', { name: 'Bass', exact: true });
+  assert.equal(await bass.getAttribute('aria-pressed'), 'false');
+  await bass.click();
+  assert.equal(await island.getAttribute('aria-pressed'), 'true');
+  const pad = page.getByRole('button', { name: 'Drums, step 2', exact: true });
+  const before = await pad.getAttribute('aria-pressed');
+  await pad.click();
+  assert.notEqual(await pad.getAttribute('aria-pressed'), before);
+  await page.getByRole('button', { name: 'Reset' }).click();
+  assert.equal(await pad.getAttribute('aria-pressed'), before);
+  assert.deepEqual(complaints, []);
+});
+
+test('Star Post charges for distance, refunds a flight and reserves numbered stops', async (t) => {
+  const { page, complaints } = await visit(t, example('star-post/index.html'), { reducedMotion: 'reduce', viewport: { width: 390, height: 790 } });
+  const fly = (name) => page.getByRole('button', { name: new RegExp(`^${name},`) }).click();
+  const readout = (name) => page.getByRole('heading', { name, exact: true }).waitFor();
+  await fly('Moss');
+  await fly('Frost');
+  await readout('4 fuel left');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await readout('7 fuel left');
+  for (const name of ['Dune', 'Orbit', 'Frost', 'Sugar', 'Flare']) await fly(name);
+  await page.getByRole('button', { name: 'Next run' }).click();
+  await fly('Dune');
+  assert.match(await page.locator('#notice').textContent(), /Frost/);
+  await readout('0/6 delivered');
+  await fly('Frost');
+  await readout('1/6 delivered');
   assert.deepEqual(complaints, []);
 });
 

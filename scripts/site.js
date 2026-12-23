@@ -19,8 +19,15 @@ const site = await context({
   external: ['fonts/*', 'still.jpg'],
 });
 
+// Keep the examples exactly as they run from the checkout, including their relative script tags.
+const examples = await context({
+  entryPoints: ['dist/townlet.js', 'dist/townlet.js.map', 'examples/pins.js', 'examples/beat-bay/*', 'examples/star-post/*'],
+  outbase: '.', outdir,
+  loader: { '.html': 'copy', '.js': 'copy', '.map': 'copy', '.css': 'copy', '.webp': 'copy' },
+});
+
 if (serving) {
-  await site.watch();
+  await Promise.all([site.watch(), examples.watch()]);
   const host = '127.0.0.1';
   const { port } = await site.serve({ servedir: outdir, host });
   // esbuild turns away everyone who calls it by another name. Passing requests on lets a tunnel show the page as well.
@@ -33,6 +40,6 @@ if (serving) {
   });
   server.listen(process.env.PORT ?? 4748, () => console.log(`The page is at http://localhost:${server.address().port}`));
 } else {
-  await site.rebuild();
-  await site.dispose();
+  await Promise.all([site.rebuild(), examples.rebuild()]);
+  await Promise.all([site.dispose(), examples.dispose()]);
 }

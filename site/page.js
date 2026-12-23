@@ -6,7 +6,8 @@
 import { lightness, tweak } from '../src/color.js';
 import { clamp, smooth } from '../src/maths.js';
 import { wordsFor } from '../src/rules.js';
-import { colour, coloured, written } from './code.js';
+import { $, colour, coloured, written } from './code.js';
+import { demos } from './demos.js';
 import { guide } from './guide.js';
 import { maker } from './maker.js';
 import { Camera, Cast, run } from './show.js';
@@ -17,7 +18,6 @@ import { blueprint, lettered, worlds } from './worlds.js';
 /** @typedef {import('./show.js').Area} Area */
 /** @typedef {import('./show.js').Layer} Layer */
 
-const $ = (/** @type {string} */ what, /** @type {ParentNode} */ where = document) => /** @type {HTMLElement} */ (where.querySelector(what));
 const svg = (/** @type {string} */ name) => document.createElementNS('http://www.w3.org/2000/svg', name);
 const between = (/** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ t) => a + (b - a) * t;
 
@@ -110,6 +110,7 @@ const story = [
   beat(partOf('anatomy'), (room) => close(1, room, -0.06), 0, 1),
   beat(partOf('steps'), (_, share) => aim(ids, [-0.12, 0.06, 1.12, 0.94], 0.16 - share * 0.4), 0, 1),
 ];
+const lastWorld = story.find(({ element }) => element === sections.at(-1));
 /** The creator frames its own word. */
 const [make, take] = ['make', 'take'].map((name) => beat(partOf(name), () => aim(ids, [0, 0, 1, 1], 0)));
 
@@ -325,11 +326,8 @@ const dress = (look, world, dark) => {
 };
 
 const captions = {
-  mesa: 'Tables of red rock in the desert, with balloons overhead. It comes with Townlet.',
-  circuit: 'Chips on a board, best seen after dark. It comes with Townlet too.',
+  circuit: 'Chips on a board, best seen after dark. It comes with Townlet.',
   candy: 'Five colours, and bubbles in the air. That is all you write down.',
-  ember: 'A few more for the lava, and sparks in the air.',
-  pixel: 'Five colours again, and pixels the size of bricks.',
 };
 for (const look of looks.slice(1, -2)) {
   const { world: id = '' } = look.element.dataset;
@@ -347,6 +345,7 @@ const studio = maker(/** @type {HTMLFormElement} */ (last.element), {
 // ── What the camera sees ───────────────────────────────────────────────────────────────────────
 
 const camera = new Camera();
+const player = demos();
 const { join } = guide($('#how'), wires);
 
 let seenAt = -1;
@@ -370,6 +369,7 @@ const shut = (/** @type {typeof first} */ look) => {
 
 /** @param {number} dt @param {number} now @param {boolean} still */
 function direct(dt, now, still) {
+  if (player.open) return { layers: [], lively: false };
   const { clientWidth: width, clientHeight: height } = box;
   const y = Math.max(0, scrollY);
   const moved = y !== seenAt;
@@ -430,10 +430,13 @@ function direct(dt, now, still) {
   /** @type {Layer[]} */
   const layers = seen.flatMap((look) => {
     const i = looks.indexOf(look);
+    // The posters cover the last world before the drawing comes into view.
+    const top = tops[i];
+    const bottom = look.element === lastWorld?.element ? lastWorld.end - y : tops[i + 1] ?? Infinity;
+    if (bottom < -edge) return [];
     if (rushed && !sceneOf(look)?.ready) return [];
     const scene = open(look);
     if (!scene.ready) scene.prepare(true);
-    const [top, bottom] = [tops[i], tops[i + 1] ?? Infinity];
     const clip = top > -edge && i ? `polygon(0 ${top + edge}px, 100% ${top - edge}px, 100% 100%, 0 100%)` : '';
     const rows = /** @type {[number, number]} */ ([Math.max(0, i ? Math.floor(top - edge) : 0), Math.min(height, Math.ceil(bottom + edge))]);
     if (look !== last) {

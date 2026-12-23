@@ -31,6 +31,7 @@
 <header>
   <a class="mark" href="#top">townlet</a>
   <nav aria-label="Page">
+    <a href="#demos">Demos</a>
     <a href="#how">Set it up</a>
     <a href="#make">Make yours</a>
     <a href="https://github.com/rixcy/townlet">GitHub</a>
@@ -116,11 +117,32 @@
     </div>
   </section>
 
-  <section class="world" data-world="mesa"></section>
   <section class="world" data-world="circuit" data-night></section>
   <section class="world" data-world="candy"></section>
-  <section class="world" data-world="ember" data-night></section>
-  <section class="world" data-world="pixel"></section>
+
+  <section id="demos" aria-labelledby="play">
+    <h2 id="play">Towns you can <span>play</span></h2>
+    <div class="posters">
+      <article>
+        <div class="picture"><img src="examples/beat-bay/day.webp" alt="An octopus DJ surrounded by six tiny islands, each with its own instrument." width="1920" height="960" loading="lazy" /></div>
+        <h3>Beat Bay</h3>
+        <p>Each island plays one part. Tap the islands to mix a track, then give the octopus the drop.</p>
+        <div class="doors">
+          <a class="launch" href="examples/beat-bay/" aria-label="Play Beat Bay"><span class="press">Play</span></a>
+          <button type="button" class="code" aria-label="Get Beat Bay code">Code</button>
+        </div>
+      </article>
+      <article>
+        <div class="picture"><img src="examples/star-post/galaxy.webp" alt="A cat in a flying post office with six little planets waiting for their mail." width="2304" height="1152" loading="lazy" /></div>
+        <h3>Star Post</h3>
+        <p>Six planets, six letters, one tank of fuel. Find a route that gets the mail to everyone.</p>
+        <div class="doors">
+          <a class="launch" href="examples/star-post/" aria-label="Play Star Post"><span class="press">Play</span></a>
+          <button type="button" class="code" aria-label="Get Star Post code">Code</button>
+        </div>
+      </article>
+    </div>
+  </section>
 
   <!-- ── Here is how ────────────────────────────────────────────────────────────────────────── -->
   <section class="how" id="how" data-look="blueprint">
@@ -231,5 +253,31 @@ builds.on('change', (build) =&gt;
   <p>Townlet draws with <a href="https://threejs.org">three.js</a> and is yours under the <a href="https://github.com/rixcy/townlet/blob/main/LICENSE">MIT licence</a>.</p>
   <p><a href="https://github.com/rixcy/townlet#readme">Read the docs</a><a href="https://github.com/rixcy/townlet/blob/main/docs/worlds.md">Make a world</a><a href="https://github.com/rixcy/townlet">GitHub</a></p>
 </footer>
+
+<dialog id="player" aria-labelledby="playing">
+  <form method="dialog">
+    <button class="back">Demos</button>
+    <h2 id="playing"></h2>
+    <button class="code" type="button">Code</button>
+  </form>
+</dialog>
+
+<dialog id="snippet" aria-labelledby="example" closedby="any">
+  <form method="dialog">
+    <h2 id="example"></h2>
+    <button aria-label="Close code">×</button>
+  </form>
+  <div role="group" aria-label="Which code to copy">
+    <button type="button" value="embed">Embed demo</button>
+    <button type="button" value="starter">Townlet starter</button>
+  </div>
+  <p class="hint"></p>
+  <pre class="sheet" tabindex="0"><code></code></pre>
+  <div class="doors">
+    <button type="button" class="press">Copy HTML</button>
+    <span role="status"></span>
+    <a target="_blank" rel="noopener">World source ↗</a>
+  </div>
+</dialog>
 </body>
 </html>

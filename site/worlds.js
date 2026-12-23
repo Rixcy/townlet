@@ -72,13 +72,6 @@ const inputs = {
       day: { ground: '#fffaf0', water: '#fbf4e4', shallow: '#fffaf0', deep: '#f3e8d2', wall: '#fffdf8', roof: ['#f3e3c7', '#e7ecec', '#f7d9d0'], accent: '#2b2a33', leaf: ['#eef0e2', '#e4ecdf'], beam: '#e9e2d3', haze: '#f4eee0' },
     },
   },
-  pixel: {
-    name: 'Pixel', like: 'an old video game',
-    input: {
-      id: 'pixel', air: 'none', look: { pixel: 4 },
-      day: { ground: '#58c04a', water: '#3d7bff', wall: '#ffe9b8', roof: '#ff4d3d', accent: '#ffb01f' },
-    },
-  },
 };
 
 /** @type {Record<string, Choice>} */
