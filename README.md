@@ -1,14 +1,45 @@
 <p align="center">
-  <img src=".github/banner.png" width="100%" alt="Townlet. A stream of JSON, as a tiny living town. A harbour town on small islands, in daylight on the left and lit by lanterns on the right.">
+  <a href="https://townlet.rickbooth.me">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset=".github/hero/still.webp">
+      <source media="(max-width: 600px)" type="image/avif" srcset=".github/hero/phone.avif">
+      <source media="(prefers-color-scheme: dark)" type="image/avif" srcset=".github/hero/night.avif">
+      <source type="image/avif" srcset=".github/hero/day.avif">
+      <img src=".github/hero/still.webp" width="100%" alt="TOWNLET as a harbour town. Every letter is a timber building on an island of its own. One has a crane, one a lighthouse and one a signal fire. Under it: A stream of JSON, as a tiny living town.">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://townlet.rickbooth.me"><img src=".github/buttons/live.svg" height="51" alt="See it live"></a>&nbsp;
+  <a href="https://townlet.rickbooth.me/#make"><img src=".github/buttons/make.svg" height="51" alt="Make one for your tool"></a>&nbsp;
+  <a href="docs/worlds.md"><img src=".github/buttons/world.svg" height="51" alt="Draw your own world"></a>
 </p>
 
 **Townlet turns a stream of JSON into a tiny living town.** Every build, order or server gets a plot of its own. Cranes go up while it is being worked on, a fire burns when it needs you, and a clearing crew comes when it is gone. Put it on your second screen and see from across the room how things are going.
 
 <p align="center">
-  <img src=".github/town.gif" width="100%" alt="Messages come in at the top and the town below answers. A new place is planned and then built, another one lights a signal fire, one finishes with confetti, and night falls.">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/film/still.webp">
+    <source media="(max-width: 600px)" type="image/avif" srcset=".github/film/phone.avif">
+    <source media="(prefers-color-scheme: dark)" type="image/avif" srcset=".github/film/night.avif">
+    <source type="image/avif" srcset=".github/film/day.avif">
+    <img src=".github/film/still.webp" width="100%" alt="Someone types JSON and the town below it answers. Search is planned and then built, a signal fire starts at the login page because it needs an answer, and the new docs finish with confetti.">
+  </picture>
 </p>
 
 ## Put a town on your page
+
+Clone it and install. That builds `dist/townlet.js`, one file with everything in it.
+
+```sh
+git clone https://github.com/rixcy/townlet
+cd townlet
+npm install
+npm start     # a made-up busy day at http://localhost:4747
+```
+
+Put `townlet.js` next to your page, and give the town an element to live in:
 
 ```html
 <div id="town" style="position: fixed; inset: 0"></div>
@@ -16,20 +47,41 @@
 <script>
   const town = Townlet.createTown('#town');
   town.set([
-    { id: 'api', name: 'Checkout API', state: 'working', progress: 0.6, crew: ['Ada', 'Lin', 'Max'] },
-    { id: 'login', name: 'Login page', state: 'waiting', note: 'Which plan should this use?', crew: ['Noor'] },
+    { id: 'api', name: 'Checkout API', state: 'working', progress: 0.6,
+      crew: ['Ada', 'Lin', 'Max'] },
+    { id: 'login', name: 'Login page', state: 'waiting', crew: ['Noor'],
+      note: 'Which plan should this use?' },
   ]);
 </script>
 ```
 
-That is all of it. To get `townlet.js`, and to watch a made-up busy day first:
+That is all of it. If you use a bundler, `npm install github:rixcy/townlet` and `import { createTown } from 'townlet'` do the same.
 
-```sh
-npm install   # also builds dist/townlet.js
-npm start     # a busy day at http://localhost:4747
+## Have your agent build it
+
+Copy this, change what is in brackets and give it to your coding agent:
+
+```text
+Build a living town for <our tool> with Townlet: https://github.com/rixcy/townlet.
+Read its README first.
+
+Put the town on a page of its own and feed it our <deploys>. Every <deploy> is a place with
+an id that never changes. Map its status to one of Townlet's states, and list whoever or
+whatever works on it as its crew. Send changes as they happen over Server-Sent Events, the
+way examples/serve.js does, and send "gone" when one is over. Add two or three numbers for
+the board that people would like to watch.
 ```
 
-If you use a bundler, `import { createTown } from 'townlet'` does the same.
+Or make yours at [townlet.rickbooth.me](https://townlet.rickbooth.me/#make) first. Write the name of your tool, pick a world and mix your own colours. The prompt you copy there says what you made.
+
+<p align="center">
+  <a href="https://townlet.rickbooth.me/#make">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/maker/night.webp">
+      <img src=".github/maker/day.webp" width="100%" alt="The page where you make your own. A name stands there as a town, with a building for every letter. Under it you write that name, mix five colours and pick one of eleven worlds.">
+    </picture>
+  </a>
+</p>
 
 ## Send it JSON
 
@@ -71,7 +123,7 @@ And this is a place. Only the `id` is required:
 {
   id: 'api',
   name: 'Checkout API',
-  state: 'reviewing',
+  state: 'reviewing',                  // or planning, working, waiting, ready, done or failed
   progress: 0.9,                       // from 0 to 1, and the building grows along
   note: 'Reading the change',          // one line about what is going on
   crew: ['Ada', { name: 'Kit', role: 'reviewer', note: 'Testing it on a phone' }],
@@ -82,15 +134,15 @@ And this is a place. Only the `id` is required:
 
 The state decides what you see:
 
-| `planning` | `working` | `reviewing` | `waiting` |
-| :---: | :---: | :---: | :---: |
-| ![A see-through plan of a house, with the crew around a table](.github/states/planning.jpg) | ![A house in scaffolding under a yellow crane](.github/states/working.jpg) | ![A lighthouse shines its beam over a finished house](.github/states/reviewing.jpg) | ![A signal fire with orange smoke, and the crew waiting beside it](.github/states/waiting.jpg) |
-| The crew bends over a plan | It grows floor by floor | A lighthouse looks it over | A signal fire calls you |
-
-| `ready` | `done` | `failed` | `gone` |
-| :---: | :---: | :---: | :---: |
-| ![Bunting between poles in front of a house](.github/states/ready.jpg) | ![Confetti over a house with a flag in front](.github/states/done.jpg) | ![Broken walls behind red and white barriers](.github/states/failed.jpg) | ![A work boat at the shore, and three workers taking down what is left](.github/states/gone.jpg) |
-| Bunting goes up | Confetti, then a flag | Only walls are left | The clearing crew comes |
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset=".github/states/still.webp">
+    <source media="(max-width: 600px)" type="image/avif" srcset=".github/states/phone.avif">
+    <source media="(prefers-color-scheme: dark)" type="image/avif" srcset=".github/states/night.avif">
+    <source type="image/avif" srcset=".github/states/day.avif">
+    <img src=".github/states/still.webp" width="100%" alt="The same house in every state. planning: the crew bends over a plan. working: it grows floor by floor, with a crane. reviewing: a lighthouse looks it over. waiting: a signal fire calls you. ready: bunting goes up. done: confetti by day or fireworks at night, then a flag. failed: only walls are left. gone: the clearing crew comes.">
+  </picture>
+</p>
 
 Your states have other names? Say what they are like:
 
@@ -104,16 +156,6 @@ createTown('#town', {
 });
 ```
 
-Or have your coding agent hook it up:
-
-```text
-Put a Townlet town on a page and feed it our <deploys>. Read Townlet's README first.
-Every <deploy> is a place with an id that never changes. Map its status to one of
-Townlet's states, and list whoever or whatever works on it as its crew. Send changes as
-they happen over Server-Sent Events, the way examples/serve.js does, and send "gone" when
-one is over. Add two or three numbers for the board that people would like to watch.
-```
-
 ## Make a world
 
 Five colours are enough:
@@ -121,15 +163,26 @@ Five colours are enough:
 ```js
 const candy = defineWorld({
   id: 'candy',
-  day: { ground: '#ffd1e3', water: '#8fd8ff', wall: '#fff6ec', roof: '#ff6fa3', accent: '#7ccfff' },
+  day: {
+    ground: '#ffd1e3', water: '#8fd8ff', wall: '#fff6ec',
+    roof: '#ff6fa3', accent: '#7ccfff',
+  },
 });
 
 createTown('#town', { world: candy });
 ```
 
-![The same town in candy colours: pink land, pink roofs and pale blue water](.github/five-colours.jpg)
+Townlet makes every other colour from those, and the night as well. These seven are a few colours and a word or two each. The letters come from [townlet.rickbooth.me](https://townlet.rickbooth.me/#make), where you can try all of them on.
 
-Townlet makes every other colour from those, and the night as well. From there you can draw your own buildings, people, trees and boats, one at a time. Whatever you leave out keeps looking like this.
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset=".github/worlds/phone.webp">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/worlds/night.webp">
+    <img src=".github/worlds/day.webp" width="100%" alt="The word TOWNLET cut into seven slices, each in another world with the five colours it is made of: Candy, Winter, Sakura, Moon, Ember, Neon and Pixel.">
+  </picture>
+</p>
+
+From there you can draw your own buildings, people, trees and boats, one at a time. Whatever you leave out keeps looking the way it does here.
 
 ```js
 parts: {
@@ -151,12 +204,27 @@ signal, tower, works, wagon and roamer. Look at the page after each one, by day 
 can be told apart from across the room.
 ```
 
-Three worlds come with Townlet:
+Three worlds come with Townlet, drawn by hand:
 
-| Cove | Mesa | Circuit |
-| :---: | :---: | :---: |
-| ![Timbered houses, a windmill and wooden bridges on green islands](.github/worlds/cove-day.jpg) | ![Adobe houses, domes and palms on tables of red rock](.github/worlds/mesa-day.jpg) | ![Towers of servers and chips on white tiles, joined by ribbon cables](.github/worlds/circuit-day.jpg) |
-| ![Cove at night, with lit windows and lanterns](.github/worlds/cove-night.jpg) | ![Mesa at night, with warm light on purple rock](.github/worlds/mesa-night.jpg) | ![Circuit at night, in neon blue and orange](.github/worlds/circuit-night.jpg) |
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset=".github/towns/phone.webp">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/towns/night.webp">
+    <img src=".github/towns/day.webp" width="100%" alt="Three small towns. Cove has timbered houses and a windmill on green islands. Mesa has adobe houses and palms on red rock. Circuit has towers of chips on white tiles.">
+  </picture>
+</p>
+
+## Look at it from above
+
+Every world, yours too, turns into a flat map of itself with nothing extra to draw. Places keep their spots when you swap with `town.setView('2d')`.
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset=".github/views/phone.webp">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/views/night.webp">
+    <img src=".github/views/day.webp" width="100%" alt="The same town twice. On the left it stands up in 3D, on the right it is a flat map seen from straight above.">
+  </picture>
+</p>
 
 ## Everything else
 
@@ -183,7 +251,6 @@ town.pause();                 // and town.resume()
 town.destroy();
 ```
 
-- **It comes in 2D as well.** Every world, yours too, turns into a flat map of itself with nothing extra to draw. Places keep their spots when you swap.
 - **It stays calm.** Changes play one at a time and the most urgent goes first. What you missed while you were away has simply happened.
 - **It says everything in words too.** The details list every place and everyone at work. They work with the keyboard, with screen readers, and in a browser that cannot draw the town.
 - **It can run all day.** It stops drawing when nobody can see it, and gives back what it no longer needs.
@@ -196,4 +263,14 @@ town.destroy();
 | [`live.js`](examples/live.js) | A server that sends events. This is what `npm start` runs. |
 | [`ci.js`](examples/ci.js) | The CI of any GitHub repository: `node examples/ci.js nodejs/node` |
 
-Every example is tested in Chromium, Firefox and WebKit. Townlet is made with [three.js](https://threejs.org). [MIT licence](LICENSE).
+## Work on it
+
+```sh
+npm run check               # the types
+npm test                    # everything that does not need a browser
+npx playwright install      # once, for the next one
+npm run test:browser        # every example in Chromium, Firefox and WebKit
+npm run site -- --serve     # the landing page, at http://localhost:4748
+```
+
+Townlet is made with [three.js](https://threejs.org). [MIT licence](LICENSE).
