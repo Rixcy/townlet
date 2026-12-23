@@ -222,6 +222,36 @@ test('the digits of a number stand in one line', async (t) => {
   assert.deepEqual(complaints, []);
 });
 
+test('the figures on the board keep to their own cells', async (t) => {
+  const { page, complaints } = await visit(t, example('script-tag.html'));
+  const send = (cost) => page.evaluate((cost) => {
+    town.apply([
+      { type: 'stat', id: 'builds', label: 'Builds working', value: 12, history: [7, 9, 12] },
+      { type: 'stat', id: 'requests', label: 'Requests a minute to all of our services together, over the last 6 hours', value: 1240000, format: 'compact', history: [4e5, 9e5, 1240000] },
+      { type: 'stat', id: 'cost', label: 'Cost', value: cost, format: 'USD', history: [cost / 4, cost / 2, cost] },
+      { type: 'stat', id: 'shipped', label: 'Shipped today', value: 14, history: [9, 11, 14] },
+      { type: 'stat', id: 'teams', label: 'Who is busy', value: { Web: 9, Data: 4 } },
+    ]);
+    town.advance(0.1);
+  }, cost);
+  for (const cost of [9.5, 1234.5]) {
+    await send(cost);
+    for (const width of [320, 390, 761, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      const outside = await page.locator('.figures > div').evaluateAll((cells) => cells.flatMap((cell) => {
+        const { left, right } = cell.getBoundingClientRect();
+        // WebKit draws a chart that has no width at full size, so its line tells more than its box.
+        return [...cell.querySelectorAll('h3, strong span, em, path')].filter((part) => {
+          const box = part.getBoundingClientRect();
+          return box.width && (box.left < left || box.right > Math.min(right, innerWidth));
+        }).map((part) => part.textContent || part.tagName);
+      }));
+      assert.deepEqual(outside, [], `$${cost} at ${width} pixels wide`);
+    }
+  }
+  assert.deepEqual(complaints, []);
+});
+
 test('live.js sends a town that is there at once', async (t) => {
   const { page, complaints } = await visit(t, await start(t, 'examples/live.js'));
   await label(page, 'Old Town', 'done').waitFor();
