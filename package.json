@@ -23,7 +23,7 @@
     "start": "node examples/live.js",
     "build": "node scripts/build.js && tsc --noEmit false",
     "site": "node scripts/site.js",
-    "deploy": "npm run site && npx wrangler@4 deploy",
+    "deploy": "npx wrangler@4 deploy",
     "check": "tsc",
     "test": "node --test 'test/*.test.js'",
     "pretest:browser": "npm run build",

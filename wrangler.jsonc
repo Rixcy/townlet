@@ -1,9 +1,10 @@
-// The landing page on Cloudflare. `npm run deploy` builds it and puts it online.
+// The landing page on Cloudflare. Wrangler builds it before every deploy, both here and on a push to main.
 {
   "name": "townlet",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "townlet.rickbooth.me", "custom_domain": true }],
+  "build": { "command": "npm run site" },
   "assets": { "directory": "./site/dist" }
 }
