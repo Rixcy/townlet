@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import test, { after, before } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { serve } from '../../examples/serve.js';
 
@@ -180,6 +181,28 @@ test('what shines at night does so in its own colour', async (t) => {
   assert.ok((await share({ lit: '#e02020' }, {}, red)) > 0.02, 'a piece that lights up in a colour of its own');
   assert.ok((await share({ lit: true }, { light: '#e02020' }, red)) > 0.02, 'a lamp in a night with other lights');
   assert.deepEqual(complaints, []);
+});
+
+test('pulses on a grid are thin lines, also without a graphics card', async (t) => {
+  // A graphics card can hide a division by zero in the shader. What Chromium draws with when there is none does not.
+  const software = await chromium.launch({ channel: 'chromium', args: ['--use-angle=swiftshader'] });
+  t.after(() => software.close());
+  const page = await software.newPage();
+  await page.setContent('<div id="town" style="height: 100vh"></div>');
+  await page.addScriptTag({ path: fileURLToPath(new URL('../../dist/townlet.js', import.meta.url)) });
+  const share = await page.evaluate(() => {
+    const world = Townlet.defineWorld({ id: 'grid', around: 'grid', day: { foam: '#ff00ff' } });
+    Townlet.createTown('#town', { mode: 'day', world }).advance(1);
+    const canvas = document.querySelector('.townlet').shadowRoot.querySelector('canvas');
+    const { width, height } = canvas;
+    const context = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d');
+    context.drawImage(canvas, 0, 0);
+    const { data } = context.getImageData(0, 0, width, height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (Math.min(data[i], data[i + 2]) - data[i + 1] > 60) count++;
+    return count / (width * height);
+  });
+  assert.ok(share > 0 && share < 0.002, `the pulses fill ${(share * 100).toFixed(2)}% of the picture`);
 });
 
 test('the board writes numbers the way the visitor does', async (t) => {
