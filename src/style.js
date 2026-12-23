@@ -77,7 +77,7 @@ h3 { font-size: 0.86em; font-weight: 500; color: var(--muted); white-space: nowr
 .up { color: var(--up); }
 .down { color: var(--down); }
 .digit { display: inline-block; height: 1.12em; overflow: hidden; }
-.digit span { display: block; width: 1ch; white-space: normal; word-break: break-all; transform: translateY(calc(var(--n) * -1.12em)); transition: transform 1.1s cubic-bezier(0.2, 0.9, 0.25, 1); }
+.digit span { display: block; width: 1ch; white-space: normal; word-break: break-all; transform: translateY(calc(var(--n) * -10%)); transition: transform 1.1s cubic-bezier(0.2, 0.9, 0.25, 1); }
 .chart { position: relative; flex: 1; min-width: 0; margin: 0.35em 0 0.1em; display: none; }
 .charted .chart { display: block; }
 .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

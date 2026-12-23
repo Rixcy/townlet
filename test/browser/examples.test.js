@@ -194,6 +194,34 @@ test('the board writes numbers the way the visitor does', async (t) => {
   assert.deepEqual(complaints, []);
 });
 
+test('the digits of a number stand in one line', async (t) => {
+  const { page, complaints } = await visit(t, example('script-tag.html'), { viewport: { width: 700, height: 800 } });
+  const send = (value) => page.evaluate((value) => {
+    town.apply({ type: 'stat', id: 'all', value });
+    town.advance(2);
+  }, value);
+  /** How many pixels there are between the highest and the lowest foot of ten digits. */
+  const spread = async () => {
+    const { width, data } = await pixels(page.locator('.figure strong'));
+    // A digit that is not there at all has no foot, and then there is no answer either.
+    const feet = Array(10).fill(NaN);
+    for (let i = 0; i < data.length / 4; i++) if (data[i * 4] > 150) feet[Math.floor(((i % width) / width) * 10)] = Math.floor(i / width);
+    return Math.max(...feet) - Math.min(...feet);
+  };
+  await send('0123456789');
+  await page.setViewportSize({ width: 1400, height: 800 });
+  assert.ok((await spread()) < 3, 'the digits slide when the town gets another size');
+
+  // Safari 26 makes every line a whole number of pixels high. The browsers here do not, so this does it for them.
+  await page.locator('.digit span').evaluateAll((strips) => {
+    for (const strip of strips) strip.style.lineHeight = `${Math.floor(parseFloat(getComputedStyle(strip).lineHeight))}px`;
+  });
+  assert.ok((await spread()) < 3, 'the digits climb when lines are whole pixels');
+  await send('9876543210');
+  assert.ok((await spread()) < 3, 'the digits climb after a change');
+  assert.deepEqual(complaints, []);
+});
+
 test('live.js sends a town that is there at once', async (t) => {
   const { page, complaints } = await visit(t, await start(t, 'examples/live.js'));
   await label(page, 'Old Town', 'done').waitFor();
