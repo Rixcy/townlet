@@ -12,7 +12,7 @@ const serving = process.argv.includes('--serve');
 await rm(outdir, { recursive: true, force: true });
 
 const site = await context({
-  entryPoints: ['site/index.html', 'site/page.js', 'site/style.css', 'site/still.jpg', 'site/worlds/*.webp', 'site/fonts/*'],
+  entryPoints: ['site/index.html', 'site/page.js', 'site/style.css', 'site/*.jpg', 'site/worlds/*.webp', 'site/fonts/*'],
   outbase: 'site', outdir,
   bundle: true, minify: true, format: 'esm', target: 'es2022', logLevel: serving ? 'warning' : 'info',
   loader: { '.html': 'copy', '.jpg': 'copy', '.webp': 'copy', '.woff2': 'copy', '.txt': 'copy' },

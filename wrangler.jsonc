@@ -1,0 +1,9 @@
+// The landing page on Cloudflare. `npm run deploy` builds it and puts it online.
+{
+  "name": "townlet",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "townlet.rickbooth.me", "custom_domain": true }],
+  "assets": { "directory": "./site/dist" }
+}
