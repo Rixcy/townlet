@@ -33,7 +33,7 @@ float townShore(vec2 p) {
 }
 /** A line of a grid, always about as wide on the screen. */
 float townGrid(vec2 p, float width) {
-  vec2 near = abs(fract(p - .5) - .5) / fwidth(p);
+  vec2 near = abs(fract(p - .5) - .5) / max(fwidth(p), 1e-6);
   return 1. - min(min(near.x, near.y) / width, 1.);
 }
 `;
