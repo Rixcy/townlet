@@ -48,9 +48,9 @@ const surfaces = {
     color = mix(uShallow, uWater, smoothstep(-.1, 1.7, d));
     color = mix(color, uDeep, smoothstep(3., 24., shore + swell * 9.));
     plain = mix(uShallowDay, uWaterDay, smoothstep(-.1, 1.7, d));
-    // Foam: a line that hugs the shore, and a broken one that washes in and out beside it.
+    // Foam: a line that hugs the shore, and a broken one that washes in and out beside it. It stays a line around land that has yet to rise.
     float wash = sin(uTime * 210. * SPIN + slow * 14.);
-    float edge = 1. - smoothstep(.02, .16, shore - .33 - .05 * wash);
+    float edge = (1. - smoothstep(.02, .16, shore - .33 - .05 * wash)) * smoothstep(-.6, -.15, shore);
     float second = shore - .72 - .16 * wash - swell * .5;
     float rings = (1. - smoothstep(.03, .1, abs(second))) * smoothstep(.4, .55, quick + slow * .25 - .08);
     // Glints, longest across the screen.
