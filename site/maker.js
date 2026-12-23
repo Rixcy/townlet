@@ -304,9 +304,9 @@ export function maker(form, { onWorld, still }) {
       write();
     });
   }
-  // The desk is in the picture before the town is. Whoever uses it wants to see both.
-  find('.desk').addEventListener('focusin', () => requestAnimationFrame(() => {
-    if (find('.make').getBoundingClientRect().top > innerHeight * 0.1) find('.make').scrollIntoView();
+  // The desk is in the picture before the town is. Whoever uses it wants to see both, unless they press the way out.
+  find('.desk').addEventListener('focusin', (/** @type {FocusEvent} */ { target }) => requestAnimationFrame(() => {
+    if (target !== find('.onward') && find('.make').getBoundingClientRect().top > innerHeight * 0.1) find('.make').scrollIntoView();
   }));
   find('#copy').addEventListener('click', async () => {
     const done = await copy(text());
