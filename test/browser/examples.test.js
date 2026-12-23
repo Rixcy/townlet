@@ -42,17 +42,24 @@ async function spots(page, ...names) {
   return Promise.all(names.map((name) => label(page, name).boundingBox()));
 }
 
+/** A part of the page as it is painted, with four numbers for every pixel: red, green, blue and alpha. It can be made smaller first. */
+async function pixels(part, size) {
+  const picture = (await part.screenshot()).toString('base64');
+  return part.page().evaluate(async ({ picture, size }) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${picture}`;
+    await image.decode();
+    const { width, height } = size ?? image;
+    const context = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d');
+    context.drawImage(image, 0, 0, width, height);
+    return { width, data: [...context.getImageData(0, 0, width, height).data] };
+  }, { picture, size });
+}
+
 /** How many colours there are in the picture. An empty stage has one. */
 async function colours(page) {
-  const picture = (await page.locator('.stage').screenshot()).toString('base64');
-  return page.evaluate(async (data) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${data}`;
-    await image.decode();
-    const context = Object.assign(document.createElement('canvas'), { width: 96, height: 54 }).getContext('2d');
-    context.drawImage(image, 0, 0, 96, 54);
-    return new Set(new Uint32Array(context.getImageData(0, 0, 96, 54).data.buffer)).size;
-  }, picture);
+  const { data } = await pixels(page.locator('.stage'), { width: 96, height: 54 });
+  return new Set(new Uint32Array(Uint8Array.from(data).buffer)).size;
 }
 
 /** Starts an example that is a server, and tells where it is. */
@@ -207,6 +214,64 @@ test('the board writes numbers the way the visitor does', async (t) => {
   await page.locator('.bars li').first().waitFor();
   assert.equal(await page.locator('.figure strong').getAttribute('aria-label'), '1.234,50\u00a0€');
   assert.deepEqual(await page.locator('.bars b').allTextContents(), ['64\u00a0%', '15\u00a0%', '12\u00a0%', '9\u00a0%']);
+  assert.deepEqual(complaints, []);
+});
+
+test('the digits of a number stand in one line', async (t) => {
+  const { page, complaints } = await visit(t, example('script-tag.html'), { viewport: { width: 700, height: 800 } });
+  const send = (value) => page.evaluate((value) => {
+    town.apply({ type: 'stat', id: 'all', value });
+    town.advance(2);
+  }, value);
+  /** How many pixels there are between the highest and the lowest foot of ten digits. */
+  const spread = async () => {
+    const { width, data } = await pixels(page.locator('.figure strong'));
+    // A digit that is not there at all has no foot, and then there is no answer either.
+    const feet = Array(10).fill(NaN);
+    for (let i = 0; i < data.length / 4; i++) if (data[i * 4] > 150) feet[Math.floor(((i % width) / width) * 10)] = Math.floor(i / width);
+    return Math.max(...feet) - Math.min(...feet);
+  };
+  await send('0123456789');
+  await page.setViewportSize({ width: 1400, height: 800 });
+  assert.ok((await spread()) < 3, 'the digits slide when the town gets another size');
+
+  // Safari 26 makes every line a whole number of pixels high. The browsers here do not, so this does it for them.
+  await page.locator('.digit span').evaluateAll((strips) => {
+    for (const strip of strips) strip.style.lineHeight = `${Math.floor(parseFloat(getComputedStyle(strip).lineHeight))}px`;
+  });
+  assert.ok((await spread()) < 3, 'the digits climb when lines are whole pixels');
+  await send('9876543210');
+  assert.ok((await spread()) < 3, 'the digits climb after a change');
+  assert.deepEqual(complaints, []);
+});
+
+test('the figures on the board keep to their own cells', async (t) => {
+  const { page, complaints } = await visit(t, example('script-tag.html'));
+  const send = (cost) => page.evaluate((cost) => {
+    town.apply([
+      { type: 'stat', id: 'builds', label: 'Builds working', value: 12, history: [7, 9, 12] },
+      { type: 'stat', id: 'requests', label: 'Requests a minute to all of our services together, over the last 6 hours', value: 1240000, format: 'compact', history: [4e5, 9e5, 1240000] },
+      { type: 'stat', id: 'cost', label: 'Cost', value: cost, format: 'USD', history: [cost / 4, cost / 2, cost] },
+      { type: 'stat', id: 'shipped', label: 'Shipped today', value: 14, history: [9, 11, 14] },
+      { type: 'stat', id: 'teams', label: 'Who is busy', value: { Web: 9, Data: 4 } },
+    ]);
+    town.advance(0.1);
+  }, cost);
+  for (const cost of [9.5, 1234.5]) {
+    await send(cost);
+    for (const width of [320, 390, 761, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      const outside = await page.locator('.figures > div').evaluateAll((cells) => cells.flatMap((cell) => {
+        const { left, right } = cell.getBoundingClientRect();
+        // WebKit draws a chart that has no width at full size, so its line tells more than its box.
+        return [...cell.querySelectorAll('h3, strong span, em, path')].filter((part) => {
+          const box = part.getBoundingClientRect();
+          return box.width && (box.left < left || box.right > Math.min(right, innerWidth));
+        }).map((part) => part.textContent || part.tagName);
+      }));
+      assert.deepEqual(outside, [], `$${cost} at ${width} pixels wide`);
+    }
+  }
   assert.deepEqual(complaints, []);
 });
 
