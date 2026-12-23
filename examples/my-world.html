@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>A world of your own</title>
+<style>
+  body { margin: 0; }
+  #town { height: 100vh; }
+</style>
+
+<div id="town"></div>
+
+<script src="../dist/townlet.js"></script>
+<script>
+  // Colours are enough for a world. The parts below are extra: whatever you leave out is drawn the
+  // way Cove does it, in your colours.
+  const candy = Townlet.defineWorld({
+    id: 'candy',
+    day: { ground: '#ffd1e3', water: '#8fd8ff', wall: '#fff6ec', roof: ['#ff6fa3', '#7ccfff', '#ffb84d', '#a98bff'], leaf: ['#7fdcb5', '#ff9ec4', '#ffd36b'] },
+    air: 'bubbles',
+    parts: {
+      // A lollipop in the middle of town.
+      landmark(kit) {
+        kit.post('path', [2.6, 0.06], [0, 0, 0], { sides: 20 });
+        kit.dome('roof', [1.5, 0.7], [0, 0, 0], { sides: 16 });
+        kit.post('wall', [0.16, 3.4], [0, 0.4, 0], { sides: 10 });
+        kit.moving({ at: [0, 4.6, 0], turn: Math.PI / 4 }, (sweet) => {
+          for (let i = 0; i < 6; i++) sweet.post(i % 2 ? 'wall' : 'roof.0', [1.35 - i * 0.22, 0.3 + i * 0.05], [0, 0, -0.15 - i * 0.025], { sides: 28, tilt: Math.PI / 2 });
+        }, (sweet, seconds) => {
+          sweet.rotation.y = Math.sin(seconds * 0.4) * 0.6;
+        });
+      },
+      // Gumdrops and candy canes instead of trees.
+      wild(kit, { room }) {
+        const size = room > 1.6 ? 1.7 : room;
+        if (kit.chance(0.6)) return kit.dome('roof', [0.6 * size, 0.75 * size], [0, 0, 0], { sides: 12, detail: 4 });
+        for (let i = 0; i < 7; i++) kit.post(i % 2 ? 'wall' : 'roof.0', [0.11 * size, 0.22 * size], [0, i * 0.22 * size, 0], { sides: 8 });
+        kit.group({ at: [0.27 * size, 1.52 * size, 0], tilt: Math.PI / 2 }, () => kit.ring('roof.0', [0.27 * size, 0.24 * size]));
+      },
+    },
+  });
+
+  // One place in every state, so you can see all of your world at once. Open it as my-world.html?mode=night to see it after dark.
+  const states = ['planning', 'working', 'reviewing', 'waiting', 'ready', 'done', 'failed'];
+  const town = Townlet.createTown('#town', { world: candy, mode: new URLSearchParams(location.search).get('mode') ?? 'day' });
+  town.set(states.map((state, i) => ({ id: state, name: `A ${state} place`, state, progress: (i + 1) / 7, crew: ['Ada', 'Lin', 'Max'].slice(0, 1 + (i % 3)) })));
+</script>
+</html>

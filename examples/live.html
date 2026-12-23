@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>Townlet, live</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏘️</text></svg>" />
+<style>
+  body { margin: 0; }
+  #town { height: 100vh; }
+</style>
+
+<div id="town"></div>
+
+<script src="/townlet.js"></script>
+<script>
+  // It reconnects by itself, and `remember` puts every place back on its own plot after a reload.
+  Townlet.createTown('#town', { remember: 'live' }).connect('/events');
+</script>
+</html>

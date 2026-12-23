@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>Townlet from a script tag</title>
+<style>
+  body { margin: 0; }
+  #town { height: 100vh; }
+</style>
+
+<div id="town"></div>
+
+<script src="../dist/townlet.js"></script>
+<script>
+  const town = Townlet.createTown('#town');
+
+  town.set([
+    { id: 'api', name: 'Checkout API', state: 'working', progress: 0.6, crew: ['Ada', 'Lin', 'Max'] },
+    { id: 'login', name: 'Login page', state: 'waiting', note: 'Which plan should this use?', crew: ['Noor'] },
+    { id: 'search', name: 'Search', state: 'reviewing', progress: 0.9, crew: ['Sol', { name: 'Kit', role: 'reviewer' }] },
+  ]);
+
+  // Someone answers the question, and the fire goes out.
+  setTimeout(() => town.apply({ type: 'place', id: 'login', state: 'working', progress: 0.3, note: 'On it' }), 6000);
+</script>
+</html>

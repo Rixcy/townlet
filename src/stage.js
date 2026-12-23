@@ -1,0 +1,188 @@
+import {
+  Color, DirectionalLight, HalfFloatType, HemisphereLight, NoToneMapping, OrthographicCamera, PCFShadowMap, Scene,
+  Vector3, WebGLRenderer, WebGLRenderTarget,
+} from 'three';
+import { Air } from './air.js';
+import { Around } from './around.js';
+import { LOOP } from './kit.js';
+import { Materials } from './materials.js';
+import { Palette } from './palette.js';
+
+/** Things on this layer are lamps. They are painted into the map of light instead of the picture. */
+export const LAMPS = 1;
+
+const FRONT = Math.PI / 4;
+/** How steeply the viewer looks down. */
+const STEEP = 0.72;
+const mixed = (a, b, amount) => a + (b - a) * amount;
+
+/**
+ * @typedef {object} Framing what the camera looks at
+ * @property {number} x @property {number} z
+ * @property {number} size how much of the town fits between the middle and the top edge
+ * @property {number} turn how far the viewer has walked around the town, in radians
+ */
+
+/** The renderer, the light and the camera. It knows nothing about places. */
+export class Stage {
+  #spot = new Vector3();
+  aspect = 16 / 9;
+  /** The size of the picture on the page. Nothing is drawn until it has one. */
+  view = { width: 0, height: 0 };
+  /** @type {Framing} */ framing = { x: 0, z: 0, size: 20, turn: 0 };
+  reach = 30;
+  night = 0;
+
+  /** @param {HTMLCanvasElement} canvas @param {import('./world.js').World} world */
+  constructor(canvas, world) {
+    this.world = world;
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+    this.renderer.toneMapping = NoToneMapping;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.info.autoReset = false;
+
+    this.scene = new Scene();
+    this.camera = new OrthographicCamera(-1, 1, 1, -1, 1, 420);
+    this.lampCamera = new OrthographicCamera(-1, 1, 1, -1, 1, 200);
+    this.lampCamera.layers.set(LAMPS);
+    this.lampMap = new WebGLRenderTarget(512, 512, { type: HalfFloatType, depthBuffer: false });
+
+    this.palette = new Palette(world);
+    this.materials = new Materials(this.palette, this.lampMap.texture);
+    this.around = new Around(world.around, this.materials);
+    this.air = new Air(world.air, this.materials, this.palette);
+
+    this.sun = new DirectionalLight();
+    this.sun.castShadow = true;
+    this.sun.shadow.radius = 2.4;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.05;
+    this.sky = new HemisphereLight();
+    this.scene.add(this.around.mesh, ...this.air.meshes, this.sun, this.sun.target, this.sky);
+
+    const { edges } = world.look;
+    const shared = this.materials.shared;
+    if (edges) shared.uEdge.value.set(0, 0, 0, edges.strength ?? 1);
+    shared.uEdgeWidth.value = edges?.width ?? 1.1;
+    shared.uFill.value = world.look.fill ?? 1;
+    shared.uClouds.value = world.look.clouds ?? (['water', 'land'].includes(world.around) ? 1 : 0);
+
+    this.setReach(this.reach);
+    this.setNight(this.night);
+    this.aim(this.framing);
+  }
+
+  /** @param {number} width @param {number} height @param {number} ratio */
+  resize(width, height, ratio) {
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(width, height, false);
+    this.aspect = width / Math.max(1, height);
+    this.view = { width, height };
+    this.aim(this.framing);
+  }
+
+  /** @param {Framing} framing */
+  aim(framing) {
+    this.framing = framing;
+    const { x, z, size, turn } = framing;
+    const { camera, aspect } = this;
+    const [flat, up] = [Math.cos(STEEP), Math.sin(STEEP)];
+    camera.position.set(x + Math.cos(FRONT + turn) * flat * 200, up * 200, z + Math.sin(FRONT + turn) * flat * 200);
+    camera.lookAt(x, 0, z);
+    Object.assign(camera, { left: -size * aspect, right: size * aspect, top: size, bottom: -size });
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    this.air.middle.set(x, z);
+    this.air.pixel.value = (size * 2) / Math.max(1, this.view.height);
+  }
+
+  /**
+   * Makes the light, the shadows and the haze reach as far as the town does.
+   * @param {number} reach distance from the middle to the furthest plot
+   */
+  setReach(reach) {
+    this.reach = reach;
+    const wide = reach + 14;
+    // Left and right are swapped, so the map runs along x and z the way the shaders read it.
+    Object.assign(this.lampCamera, { left: wide, right: -wide, top: wide, bottom: -wide });
+    this.lampCamera.position.set(0, 100, 0);
+    this.lampCamera.up.set(0, 0, 1);
+    this.lampCamera.lookAt(0, 0, 0);
+    this.lampCamera.updateProjectionMatrix();
+    this.materials.shared.uLampArea.value.set(0, 0, 1 / (wide * 2));
+    this.materials.shared.uHazeReach.value.set(reach * 0.72, reach * 1.9 + 16);
+    this.air.setReach(reach);
+
+    const { shadow } = this.sun;
+    Object.assign(shadow.camera, { left: -wide, right: wide, top: wide, bottom: -wide, near: 1, far: 260 });
+    shadow.camera.updateProjectionMatrix();
+    const detail = wide > 48 ? 4096 : 2048;
+    if (shadow.mapSize.x !== detail) {
+      shadow.mapSize.set(detail, detail);
+      shadow.map?.dispose();
+      shadow.map = null;
+    }
+  }
+
+  /** Blends from day (0) to night (1). @param {number} night */
+  setNight(night) {
+    this.night = night;
+    const { palette, world, materials } = this;
+    const { from, sun, sky } = world.light;
+    palette.set(night);
+    materials.shared.uNight.value = night;
+    this.around.paint(palette, night);
+    this.air.setNight(night);
+
+    const [x, y, z] = from;
+    this.sun.position.set(mixed(x, x * 0.72, night), y + Math.sin(night * Math.PI) * -0.22, mixed(z, z * 1.25, night)).normalize().multiplyScalar(130);
+    this.sun.color.setRGB(...palette.at('sun', night));
+    this.sun.intensity = Math.PI * mixed(0.72, 0.46, night) * sun;
+    this.sky.color.setRGB(...palette.at('sky', night));
+    this.sky.groundColor.setRGB(...palette.at('ground', night)).lerp(new Color(1, 1, 1), 0.35);
+    this.sky.intensity = Math.PI * mixed(0.55, 0.6, night) * sky;
+
+    const haze = palette.at('haze', night);
+    materials.shared.uHaze.value.set(...haze, world.look.haze ?? 0.62);
+    if (world.look.edges) {
+      const [r, g, b] = palette.at(world.look.edges.color ?? 'ink', night);
+      const edge = materials.shared.uEdge.value;
+      edge.set(r, g, b, edge.w);
+    }
+    this.renderer.setClearColor(new Color().setRGB(...haze));
+  }
+
+  /** @param {number} seconds the town's clock */
+  render(seconds) {
+    const { renderer, scene } = this;
+    // Small numbers keep the shaders exact. Everything they move repeats after LOOP seconds.
+    this.materials.shared.uTime.value = seconds % LOOP;
+    renderer.info.reset();
+    renderer.setRenderTarget(this.lampMap);
+    const clear = renderer.getClearColor(new Color());
+    renderer.setClearColor(0);
+    renderer.render(scene, this.lampCamera);
+    renderer.setClearColor(clear);
+    renderer.setRenderTarget(null);
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, this.camera);
+  }
+
+  /** Where a spot in town is on the screen, in pixels. @param {number} x @param {number} y @param {number} z @returns {[number, number]} */
+  toScreen(x, y, z) {
+    const spot = this.#spot.set(x, y, z).project(this.camera);
+    return [((spot.x + 1) / 2) * this.view.width, ((1 - spot.y) / 2) * this.view.height];
+  }
+
+  dispose() {
+    this.around.dispose();
+    this.air.dispose();
+    this.materials.dispose();
+    this.palette.dispose();
+    this.lampMap.dispose();
+    this.sun.shadow.map?.dispose();
+    this.renderer.dispose();
+  }
+}
