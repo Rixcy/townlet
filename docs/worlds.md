@@ -23,7 +23,7 @@ const reef = defineWorld({
 createTown('#town', { world: reef });
 ```
 
-Start from [`examples/my-world.html`](../examples/my-world.html). It shows one place in every state, which is all you need to judge a world. Run `npm install` once, open the file in a browser, change its world and reload. Add `?mode=night` to see it after dark.
+Start from [`examples/my-world.html`](../examples/my-world.html). It shows one place in every state, which is all you need to judge a world. Run `npm install` once, open the file in a browser, change its world and reload. Add `?mode=night` to see it after dark, and `?view=2d` to see it from above.
 
 ## Colours
 
@@ -63,7 +63,7 @@ Start from [`examples/my-world.html`](../examples/my-world.html). It shows one p
 
 ![One plot with its parts named. The hall, site, works, bunting, flag and ruin share a spot just behind the middle, the tower stands on the right, the signal on the left, and six homes stand along the front.](../.github/guide/plot.jpg)
 
-A point is `[x, y, z]`, with `y` up. A person is about 1 tall and a plot about 10 wide. The town is seen from the corner between `+x` and `+z`, so a building shows its `+z` side on the left and its `+x` side on the right. Nobody sees the other two, and you can leave them blank.
+A point is `[x, y, z]`, with `y` up. A person is about 1 tall and a plot about 10 wide. The town is seen from the corner between `+x` and `+z`, so a building shows its `+z` side on the left and its `+x` side on the right. Nobody sees the other two, and you can leave them blank. In 2D the town is seen from straight above, where a building is only its roof.
 
 Every part is drawn around its own `[0, 0, 0]`, and the town puts it in its place. The top of a plot is at `y = 0`. What lies between the plots is 0.85 lower, so a boat or a cart starts at `y = -0.85`.
 
@@ -208,6 +208,7 @@ rules: {
 
 - **Look at it by day and by night**, with one place, with seven and with forty. `Townlet.simulate(town, { size: 40 })` fills a town with a made-up busy day.
 - **Tell the seven states apart from across the room.** If two look alike, change their silhouettes before their colours.
+- **Look at it in 2D.** `town.setView('2d')` makes a flat map of your world, and you draw nothing extra for it. What is tall and thin all but disappears from above, so let each state have something wide as well. A `flag` leans back there, so it still shows.
 - **Watch the clearing crew once.** Send `{ type: 'gone', id }` and follow the wagon from the edge of town and back.
 - **Weigh it.** `town.inspect()` counts what is drawn. With forty places the worlds that come with Townlet take 420 to 550 draw calls and less than a million triangles. Each `moving` group is a few draw calls of its own, so use it for the few things that matter.
 - **Take pictures.** `town.advance(3)` lets three seconds pass at once and draws what is there then.

@@ -17,6 +17,8 @@ uniform highp sampler2D uColors;
 uniform sampler2D uNoise;
 uniform float uTime;
 uniform float uNight;
+/** 0 while the town stands, 1 when it is a map seen from straight above. */
+uniform float uAbove;
 const float LOOP = ${LOOP}.;
 /** Turns this many times in a loop when multiplied by the time. */
 const float SPIN = 6.2831853 / LOOP;
@@ -70,6 +72,8 @@ vec3 townMove(vec3 p) {
     vec2 side = far > .001 ? vec2(-d.z, d.x) / far : vec2(0.);
     p.xz += side * sin(t - far * 3.4) * far * motion.x * 1.6;
     p.y -= far * far * .05;
+    // From straight above an upright flag is only a line, so there it leans back.
+    p -= vec3(normal.x, 0., normal.z) * sign(normal.x + normal.z) * d.y * uAbove;
   } else if (move == MOVE_PULSE) {
     townAge = fract(t);
     p = pivot + d * vec3(.2 + .8 * townAge, 1., .2 + .8 * townAge);
@@ -106,6 +110,8 @@ flat varying int vSurface;
 
 const vertexPaint = /* glsl */ `
 {
+  // A flag that leans back catches the light from above.
+  if (int(kind.y + .5) == MOVE_WAVE) vNormal = mix(vNormal, normalMatrix * vec3(0., 1., 0.), uAbove);
   float slot = paint.x, shine = paint.y, shade = paint.w / 100.;
   #ifdef USE_INSTANCING
     // Whoever wears a piece brings its colour. If it shines in that colour, the shine comes along.
@@ -320,6 +326,7 @@ export class Materials {
       uNoise: { value: noise() },
       uTime: { value: 0 },
       uNight: { value: 0 },
+      uAbove: { value: 0 },
       uLamps: { value: lamps },
       uLampArea: { value: new Vector3(0, 0, 0.01) },
       uHaze: { value: new Vector4() },

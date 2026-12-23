@@ -88,7 +88,7 @@ test('busy-day.html moves to another world, and says everything in its details',
   const crowd = await page.locator('.label').count();
   assert.ok(crowd > 14, `${crowd} labels`);
   for (const world of ['Mesa', 'Circuit']) await page.getByRole('button', { name: world }).click();
-  await page.getByRole('button', { name: 'Night' }).click();
+  for (const name of ['Night', '2D']) await page.getByRole('button', { name }).click();
   await page.waitForFunction(() => document.querySelector('.townlet').shadowRoot.querySelectorAll('canvas').length === 1);
   assert.ok((await page.locator('.label').count()) > 14, 'places got lost on the way');
   assert.ok((await colours(page)) > 300, 'nothing was drawn');
@@ -121,6 +121,33 @@ test('my-world.html draws every state, and lets time pass for a picture', async 
     }, seconds);
     assert.ok(size > 100000, `no picture after ${seconds} seconds`);
   }
+  assert.deepEqual(complaints, []);
+});
+
+test('my-world.html is a flat map in 2D, and stands up again in 3D', async (t) => {
+  const { page, complaints } = await visit(t, example('my-world.html?view=2d'));
+  const names = ['planning', 'working', 'reviewing', 'waiting', 'ready', 'done', 'failed'].map((state) => `A ${state} place`);
+  /** Plots lie evenly on the ground, so on a map all neighbours are equally far apart. From the side the rows look closer together. */
+  const look = async () => {
+    const places = (await spots(page, ...names)).map(({ x, y, width }, i) => ({ name: names[i], x: x + width / 2, y }));
+    const gaps = places.map((a) => Math.min(...places.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
+    return { uneven: Math.max(...gaps) / Math.min(...gaps), order: places.sort((a, b) => a.x - b.x).map(({ name }) => name) };
+  };
+  const swap = (view) => page.evaluate((v) => {
+    town.setView(v);
+    town.advance(5);
+  }, view);
+
+  const map = await look();
+  assert.ok(map.uneven < 1.02, `the map is ${map.uneven} uneven from the start`);
+  await swap('3d');
+  const standing = await look();
+  assert.ok(standing.uneven > 1.1, `the town still lies flat, only ${standing.uneven} uneven`);
+  assert.deepEqual(standing.order, map.order, 'places changed sides');
+  await swap('2d');
+  const again = await look();
+  assert.ok(again.uneven < 1.02, `the map is ${again.uneven} uneven after a swap`);
+  assert.ok((await colours(page)) > 300, 'nothing was drawn');
   assert.deepEqual(complaints, []);
 });
 

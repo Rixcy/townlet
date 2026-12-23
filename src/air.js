@@ -72,7 +72,9 @@ void main() {
   p.z += cos(t * 97. + phase * 2.3) * uSway;
 
   vSpot = position.xy * 2.;
-  vec2 corner = position.xy * max(uSize * (.7 + seed.w * .6), vec2(uPixel * 1.6));
+  // Whoever looks from straight above sees rain end on, as dots.
+  vec2 size = vec2(uSize.x, mix(uSize.y, uSize.x, uAbove));
+  vec2 corner = position.xy * max(size * (.7 + seed.w * .6), vec2(uPixel * 1.6));
   #ifdef TUMBLES
     float roll = t * 420. * (.6 + seed.w) + phase;
     corner.y *= .35 + .65 * abs(sin(roll));

@@ -25,6 +25,7 @@ import { cove } from './worlds/cove.js';
  * @typedef {object} TownOptions
  * @property {World} [world] what the town looks like; `cove` when you leave it out
  * @property {'day' | 'night' | 'auto' | 'clock'} [mode] 'auto' follows the system's light or dark setting, 'clock' the time of day
+ * @property {'3d' | '2d'} [view] '2d' shows the town as a flat map, seen from straight above; '3d' when you leave it out
  * @property {Record<string, import('./rules.js').RuleInput>} [rules] your own states, or other words for the ones there are
  * @property {string} [title] the name under the middle of town
  * @property {boolean} [board] false leaves out the numbers under the town
@@ -40,6 +41,8 @@ import { cove } from './worlds/cove.js';
 const CATCH_UP = 1000;
 /** Night takes this long to fall, in seconds. */
 const DUSK = 4;
+/** Climbing from beside the town to straight above it takes this long, in seconds. */
+const CLIMB = 1.4;
 /** One world makes way for the next in this many milliseconds. */
 const FADE = 700;
 /** About how wide a plot is, for the size of its label. */
@@ -85,10 +88,13 @@ export class Town {
   #warned = new Set();
 
   #mode = 'auto';
+  #view = '3d';
   #motion = 'auto';
   #paused = false;
   #seen = true;
   #night = 0;
+  /** From 0, where the town stands, to 1, where it is a flat map. */
+  #above = 0;
   #now = 0;
   #last = 0;
   #request = 0;
@@ -112,8 +118,10 @@ export class Town {
     this.#options = options;
     this.#world = options.world ?? cove;
     this.#mode = options.mode ?? 'auto';
+    this.#view = options.view ?? '3d';
     this.#motion = options.motion ?? 'auto';
     this.#night = this.#dark ? 1 : 0;
+    this.#above = this.#view === '2d' ? 1 : 0;
     this.#ledger = new Ledger(mergeRules(this.#world.rules, options.rules));
     this.#layout = new Layout(this.#world.shape);
     this.#remember();
@@ -229,6 +237,12 @@ export class Town {
   setMode = (mode) => {
     this.#mode = mode;
     this.#paint();
+  };
+
+  /** Shows the same town as a flat map, or lets it stand up again. @param {'3d' | '2d'} view */
+  setView = (view) => {
+    this.#view = view;
+    this.#stir();
   };
 
   /** @param {'auto' | 'full' | 'still'} motion */
@@ -401,15 +415,19 @@ export class Town {
       this.#night = still ? night : clamp(this.#night + Math.sign(night - this.#night) * (dt / DUSK));
       stage.setNight(smooth(this.#night));
     }
+    const above = this.#view === '2d' ? 1 : 0;
+    this.#above = still ? above : clamp(this.#above + Math.sign(above - this.#above) * (dt / CLIMB));
     director.tick(dt, this.#now, still);
     figures.update();
-    this.#viewer.fit(this.#layout.used, stage.aspect);
+    this.#viewer.fit(this.#layout.used, stage.aspect, smooth(this.#above));
     this.#viewer.aside = this.#details.open ? this.#details.element.offsetWidth / Math.max(1, stage.view.width) : 0;
     stage.aim(this.#viewer.tick(dt, this.#now, still));
     if (!draw || !stage.view.width) return;
     stage.render(this.#now);
     const { width, height } = stage.view;
-    this.#labels.place(this.#spotOf, { width, room: (height / (stage.framing.size * 2)) * PLOT }, dt);
+    // From above a plot is half as deep again, and its label has that much more room.
+    const plot = PLOT * (1 + stage.framing.above * 0.5);
+    this.#labels.place(this.#spotOf, { width, room: (height / (stage.framing.size * 2)) * plot }, dt);
   }
 
   /** Where a label goes: just in front of its plot. @param {string} id */

@@ -5,7 +5,9 @@
 
 /** @typedef {import('./layout.js').Cell} Cell */
 
-const STEEP = Math.sin(0.72);
+/** How steeply they look down, in radians: from beside the town, and from straight above it. */
+const STEEP = 0.72;
+const STEEPEST = Math.PI / 2;
 /** Half a plot, more room in front of it for its label and the wagon, and room above it for a tall hall. */
 const EDGE = 6.4;
 const APRON = 8.4;
@@ -33,17 +35,28 @@ export class Viewer {
   aside = 0;
   /** @type {{ across: number, near: number } | null} */ #focus = null;
   #started = false;
+  /** How far they have climbed, from beside the town (0) to straight above it (1). */
+  #above = 0;
 
-  /** Stands where the whole town can be seen. @param {Cell[]} cells @param {number} aspect */
-  fit(cells, aspect) {
+  /** How steeply they look down right now. */
+  get #steep() {
+    return STEEP + (STEEPEST - STEEP) * this.#above;
+  }
+
+  /** Stands where the whole town can be seen. @param {Cell[]} cells @param {number} aspect @param {number} above how far to climb, from 0 to 1 */
+  fit(cells, aspect, above) {
     this.#aspect = aspect;
+    // While they climb, the rest of the view has to keep up.
+    if (above !== this.#above) this.#hand.idle = 0;
+    this.#above = above;
+    const [deep, tall] = [Math.sin(this.#steep), TALL * (1 - above)];
     const spots = cells.map(({ x, z }) => flat(x, z));
     const [left, right] = [Math.min(...spots.map(([a]) => a)) - EDGE, Math.max(...spots.map(([a]) => a)) + EDGE];
     const [far, near] = [Math.min(...spots.map(([, n]) => n)) - EDGE, Math.max(...spots.map(([, n]) => n)) + APRON];
     this.#fit = {
       across: (left + right) / 2,
-      near: (far + near) / 2 - TALL / STEEP / 2,
-      size: Math.max(12.5, ((near - far) * STEEP + TALL) / 2 + 0.6, (right - left) / 2 / aspect + 0.6),
+      near: (far + near) / 2 - tall / deep / 2,
+      size: Math.max(12.5, ((near - far) * deep + tall) / 2 + 0.6, (right - left) / 2 / aspect + 0.6),
     };
     if (!this.#started) Object.assign(this.#now, this.#fit);
     this.#started = true;
@@ -73,14 +86,15 @@ export class Viewer {
   /** Moves the view by hand. @param {number} dx pixels @param {number} dy pixels @param {number} height of the picture in pixels */
   drag(dx, dy, height) {
     const unit = (this.#now.size * 2) / height;
+    const deep = Math.sin(this.#steep);
     const most = this.#fit.size * 1.6;
     const hold = (v) => Math.min(most, Math.max(-most, v));
     this.#hand.across = hold(this.#hand.across - dx * unit);
-    this.#hand.near = hold(this.#hand.near - (dy * unit) / STEEP);
+    this.#hand.near = hold(this.#hand.near - (dy * unit) / deep);
     this.#hand.idle = 0;
     // The picture has to stick to the pointer, so this part does not ease.
     this.#now.across -= dx * unit;
-    this.#now.near -= (dy * unit) / STEEP;
+    this.#now.near -= (dy * unit) / deep;
   }
 
   /** @param {number} by above 1 goes closer */
@@ -108,7 +122,7 @@ export class Viewer {
       size = Math.min(size, 9.5);
       // On a phone the panel covers everything, so there is no rest.
       across = this.#focus.across + (this.aside < 0.8 ? this.aside * size * this.#aspect : 0);
-      near = this.#focus.near - 1.5;
+      near = this.#focus.near - 1.5 * (1 - this.#above);
     } else if (this.#lean.left > 0 && !still) {
       across += (this.#lean.across - across) * 0.14;
       near += (this.#lean.near - near) * 0.14;
@@ -122,7 +136,9 @@ export class Viewer {
     return {
       ...ground(this.#now.across + Math.sin(now * 0.053) * stroll, this.#now.near + Math.sin(now * 0.037 + 2) * stroll),
       size: this.#now.size,
-      turn: still ? 0 : Math.sin(now * 0.031) * 0.09,
+      turn: still ? 0 : Math.sin(now * 0.031) * 0.09 * (1 - this.#above),
+      steep: this.#steep,
+      above: this.#above,
     };
   }
 }

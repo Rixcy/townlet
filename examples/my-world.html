@@ -40,9 +40,11 @@
     },
   });
 
-  // One place in every state, so you can see all of your world at once. Open it as my-world.html?mode=night to see it after dark.
+  // One place in every state, so you can see all of your world at once. Open it as my-world.html?mode=night to see it after
+  // dark, and as my-world.html?view=2d to see it from above.
   const states = ['planning', 'working', 'reviewing', 'waiting', 'ready', 'done', 'failed'];
-  const town = Townlet.createTown('#town', { world: candy, mode: new URLSearchParams(location.search).get('mode') ?? 'day' });
+  const query = new URLSearchParams(location.search);
+  const town = Townlet.createTown('#town', { world: candy, mode: query.get('mode') ?? 'day', view: query.get('view') ?? '3d' });
   town.set(states.map((state, i) => ({ id: state, name: `A ${state} place`, state, progress: (i + 1) / 7, crew: ['Ada', 'Lin', 'Max'].slice(0, 1 + (i % 3)) })));
 </script>
 </html>

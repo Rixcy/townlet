@@ -166,6 +166,7 @@ import { circuit, createTown, mesa } from 'townlet';
 const town = createTown('#town', {
   world: mesa,
   mode: 'auto',               // 'day', 'night', 'auto' follows the system, 'clock' follows the time
+  view: '3d',                 // '2d' shows it as a flat map, seen from straight above
   title: 'Old Town',          // the name in the middle of town
   board: true,                // false leaves out the numbers
   motion: 'auto',             // 'full', 'still', or 'auto' to follow the system's reduced motion
@@ -176,11 +177,13 @@ const town = createTown('#town', {
 
 town.setWorld(circuit);       // the same places, in another world
 town.setMode('night');
+town.setView('2d');           // and '3d' lets it stand up again
 town.focus('login');          // goes there and opens its details
 town.pause();                 // and town.resume()
 town.destroy();
 ```
 
+- **It comes in 2D as well.** Every world, yours too, turns into a flat map of itself with nothing extra to draw. Places keep their spots when you swap.
 - **It stays calm.** Changes play one at a time and the most urgent goes first. What you missed while you were away has simply happened.
 - **It says everything in words too.** The details list every place and everyone at work. They work with the keyboard, with screen readers, and in a browser that cannot draw the town.
 - **It can run all day.** It stops drawing when nobody can see it, and gives back what it no longer needs.
@@ -188,7 +191,7 @@ town.destroy();
 | Example | |
 | --- | --- |
 | [`script-tag.html`](examples/script-tag.html) | The smallest page |
-| [`busy-day.html`](examples/busy-day.html) | A made-up busy day, in all three worlds |
+| [`busy-day.html`](examples/busy-day.html) | A made-up busy day, in all three worlds, in 3D and in 2D |
 | [`my-world.html`](examples/my-world.html) | A world of your own to start from |
 | [`live.js`](examples/live.js) | A server that sends events. This is what `npm start` runs. |
 | [`ci.js`](examples/ci.js) | The CI of any GitHub repository: `node examples/ci.js nodejs/node` |

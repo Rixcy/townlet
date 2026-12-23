@@ -12,8 +12,6 @@ import { Palette } from './palette.js';
 export const LAMPS = 1;
 
 const FRONT = Math.PI / 4;
-/** How steeply the viewer looks down. */
-const STEEP = 0.72;
 const mixed = (a, b, amount) => a + (b - a) * amount;
 
 /**
@@ -21,6 +19,8 @@ const mixed = (a, b, amount) => a + (b - a) * amount;
  * @property {number} x @property {number} z
  * @property {number} size how much of the town fits between the middle and the top edge
  * @property {number} turn how far the viewer has walked around the town, in radians
+ * @property {number} steep how steeply the viewer looks down, in radians
+ * @property {number} above 0 shows a town that stands, 1 a flat map of it
  */
 
 /** The renderer, the light and the camera. It knows nothing about places. */
@@ -29,7 +29,7 @@ export class Stage {
   aspect = 16 / 9;
   /** The size of the picture on the page. Nothing is drawn until it has one. */
   view = { width: 0, height: 0 };
-  /** @type {Framing} */ framing = { x: 0, z: 0, size: 20, turn: 0 };
+  /** @type {Framing} */ framing = { x: 0, z: 0, size: 20, turn: 0, steep: 0.72, above: 0 };
   reach = 30;
   night = 0;
 
@@ -86,16 +86,20 @@ export class Stage {
   /** @param {Framing} framing */
   aim(framing) {
     this.framing = framing;
-    const { x, z, size, turn } = framing;
+    const { x, z, size, turn, steep, above } = framing;
     const { camera, aspect } = this;
-    const [flat, up] = [Math.cos(STEEP), Math.sin(STEEP)];
+    const [flat, up] = [Math.cos(steep), Math.sin(steep)];
     camera.position.set(x + Math.cos(FRONT + turn) * flat * 200, up * 200, z + Math.sin(FRONT + turn) * flat * 200);
-    camera.lookAt(x, 0, z);
+    // Not with `lookAt`: from straight above it cannot tell which way is up, and the map would turn while it moves.
+    camera.rotation.set(-steep, Math.PI / 2 - FRONT - turn, 0, 'YXZ');
     Object.assign(camera, { left: -size * aspect, right: size * aspect, top: size, bottom: -size });
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     this.air.middle.set(x, z);
     this.air.pixel.value = (size * 2) / Math.max(1, this.view.height);
+    // Shadows would make a map look as if it still stood.
+    this.sun.shadow.intensity = 1 - above;
+    this.materials.shared.uAbove.value = above;
   }
 
   /**
@@ -166,7 +170,7 @@ export class Stage {
     renderer.render(scene, this.lampCamera);
     renderer.setClearColor(clear);
     renderer.setRenderTarget(null);
-    renderer.shadowMap.needsUpdate = true;
+    renderer.shadowMap.needsUpdate = this.sun.shadow.intensity > 0;
     renderer.render(scene, this.camera);
   }
 
