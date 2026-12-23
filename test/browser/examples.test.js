@@ -41,17 +41,24 @@ async function spots(page, ...names) {
   return Promise.all(names.map((name) => label(page, name).boundingBox()));
 }
 
+/** A part of the page as it is painted, with four numbers for every pixel: red, green, blue and alpha. It can be made smaller first. */
+async function pixels(part, size) {
+  const picture = (await part.screenshot()).toString('base64');
+  return part.page().evaluate(async ({ picture, size }) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${picture}`;
+    await image.decode();
+    const { width, height } = size ?? image;
+    const context = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d');
+    context.drawImage(image, 0, 0, width, height);
+    return { width, data: [...context.getImageData(0, 0, width, height).data] };
+  }, { picture, size });
+}
+
 /** How many colours there are in the picture. An empty stage has one. */
 async function colours(page) {
-  const picture = (await page.locator('.stage').screenshot()).toString('base64');
-  return page.evaluate(async (data) => {
-    const image = new Image();
-    image.src = `data:image/png;base64,${data}`;
-    await image.decode();
-    const context = Object.assign(document.createElement('canvas'), { width: 96, height: 54 }).getContext('2d');
-    context.drawImage(image, 0, 0, 96, 54);
-    return new Set(new Uint32Array(context.getImageData(0, 0, 96, 54).data.buffer)).size;
-  }, picture);
+  const { data } = await pixels(page.locator('.stage'), { width: 96, height: 54 });
+  return new Set(new Uint32Array(Uint8Array.from(data).buffer)).size;
 }
 
 /** Starts an example that is a server, and tells where it is. */
