@@ -3,8 +3,8 @@
 function townPins(host, ids) {
   const root = host.shadowRoot;
   if (!root.querySelector('canvas')) {
-    // Both examples use six round plots. Without WebGL, pin the controls to the
-    // same plots in a still of the 1440 × 720 view, in town.set order.
+    // Without WebGL, pin up to six controls around the centre of a still
+    // of the 1440 × 720 view, in town.set order.
     const spots = [[720, 480], [443, 508], [997, 411], [923, 593], [517, 326], [646, 642], [794, 277]];
     const postcard = document.createElement('div');
     postcard.id = 'postcard';

@@ -199,6 +199,58 @@ test('Star Post charges for distance, refunds a flight and reserves numbered sto
   assert.deepEqual(complaints, []);
 });
 
+test('Token Keys merges and splits islands as the message changes', async (t) => {
+  const { page, complaints } = await visit(t, example('token-keys/index.html'), { reducedMotion: 'no-preference' });
+  const message = page.getByRole('textbox', { name: 'Message' });
+  const islands = page.locator('#town .island bdi');
+  assert.equal(await islands.count(), 0);
+  await message.fill('toke');
+  assert.deepEqual(await islands.allTextContents(), ['t', 'oke']);
+  await message.press('n');
+  assert.deepEqual(await islands.allTextContents(), ['token']);
+  assert.equal(await page.locator('#count').textContent(), '1 token');
+  await message.pressSequentially('izer');
+  assert.deepEqual(await islands.allTextContents(), ['token', 'izer']);
+  await page.locator('#town').getByRole('button', { name: 'Token 1: token, ID 10346' }).click();
+  assert.equal(await page.locator('#pieces [aria-pressed=true]').textContent(), 'token');
+  await page.keyboard.press('Backspace');
+  assert.deepEqual(await islands.allTextContents(), ['izer']);
+
+  // The caret is at the start. Catch the flying key before it lands, even on a slow renderer.
+  await page.evaluate(() => {
+    document.addEventListener('input', () => {
+      const key = [...document.querySelectorAll('kbd')].find((key) => key.textContent === '!');
+      if (key?.getAnimations().length) window.destination = key.closest('button').ariaLabel;
+    }, { once: true });
+  });
+  await page.keyboard.press('!');
+  assert.deepEqual(await islands.allTextContents(), ['!', 'izer']);
+  assert.equal(await page.evaluate(() => window.destination), 'Token 1: !, ID 0');
+  await page.getByRole('button', { name: 'Clear message' }).click();
+  assert.equal(await islands.count(), 0);
+  assert.equal(await page.locator('#count').textContent(), '0 tokens');
+  assert.deepEqual(complaints, []);
+});
+
+test('Token Keys finds the right text for repeated tokens and split characters', async (t) => {
+  const { page, complaints } = await visit(t, example('token-keys/index.html'), { reducedMotion: 'reduce', viewport: { width: 390, height: 790 } });
+  const message = page.getByRole('textbox');
+  const selection = () => message.evaluate((box) => [box.selectionStart, box.selectionEnd]);
+  const pieces = page.locator('#pieces button');
+  await message.fill('one two two three four five six');
+  assert.equal(await page.locator('#count').textContent(), '7 tokens');
+  assert.deepEqual(await pieces.allTextContents(), ['·six']);
+  await page.getByRole('button', { name: 'Previous islands' }).click();
+  assert.deepEqual(await pieces.allTextContents(), ['one', '·two', '·two', '·three', '·four', '·five']);
+  await page.locator('#pieces').getByRole('button', { name: 'Token 3: ·two, ID 1920' }).click();
+  assert.deepEqual(await selection(), [7, 11]);
+  await message.fill('a 🐸!');
+  assert.deepEqual(await pieces.allTextContents(), ['a', '20 F0 9F', '90', 'B8', '!']);
+  await pieces.nth(2).click();
+  assert.deepEqual(await selection(), [2, 4]);
+  assert.deepEqual(complaints, []);
+});
+
 test('what shines at night does so in its own colour', async (t) => {
   const { page, complaints } = await visit(t, example('script-tag.html'));
   /** How much of the picture a large lamp in the middle of town fills with a colour. */

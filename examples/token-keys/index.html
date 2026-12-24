@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Token Keys · A Townlet tokenizer</title>
+  <link rel="stylesheet" href="keys.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1 aria-label="Token Keys">
+        <svg viewBox="0 0 442 90" stroke-linejoin="round" fill-rule="evenodd" aria-hidden="true">
+          <defs>
+            <path id="k" d="M0 1H16V20L30 0L47 3L28 26L47 52L28 54L16 34V53H0Z"/>
+            <path id="e" d="M0 0H38V13H16V20H35V32H16V40H39V53H0Z"/>
+            <g id="token">
+              <path d="M0 0H46V15H31V53H15V15H0Z"/>
+              <path transform="translate(45 0) rotate(-6 26 27)" d="M0 15Q0 -1 16 -1H36Q52 -1 52 15V38Q52 54 36 54H16Q0 54 0 38ZM17 19V34Q17 41 26 41T35 34V19Q35 12 26 12T17 19Z"/>
+              <use href="#k" x="102"/><use href="#e" x="150"/>
+              <path transform="translate(193 0)" d="M0 0H17L32 26V0H47V53H31L15 27V53H0Z"/>
+            </g>
+            <g id="keys" transform="translate(255 0)">
+              <use href="#k"/><use href="#e" x="48"/>
+              <path transform="translate(88 0)" d="M0 1L18 -1L27 20L35 -1L53 1L35 34V53H18V34Z"/>
+              <path transform="translate(140 0)" d="M37 3C22 -4 0 -1 0 17C0 34 24 30 23 38Q22 44 3 37L0 50C18 59 41 54 40 35C39 19 15 22 16 15Q17 10 34 16Z"/>
+            </g>
+            <g id="letters"><use href="#token"/><use href="#keys"/></g>
+          </defs>
+          <g transform="translate(7 13) skewX(-6)">
+            <use href="#letters" y="8" fill="#142e41" stroke="#142e41" stroke-width="10"/>
+            <use href="#letters" fill="#142e41" stroke="#142e41" stroke-width="10"/>
+            <use href="#letters" y="5" fill="#ff805d"/>
+            <use href="#token" fill="#fff9d9"/><use href="#keys" fill="#ffdc42"/>
+          </g>
+        </svg>
+      </h1>
+      <div class="tools">
+        <div class="tally raised">
+          <svg viewBox="0 0 32 32" stroke-linejoin="round" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <rect x="2" y="7" width="28" height="22" rx="6" fill="#fa9657"/>
+            <rect x="4" y="3" width="24" height="20" rx="5" fill="#ffda54"/>
+            <path d="M11 10H21M16 10V17" stroke-linecap="round"/>
+          </svg>
+          <output id="count" for="message">Loading…</output>
+        </div>
+        <button class="round raised" id="help" aria-label="How it works" title="How it works" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.4" d="M7 8C7 1 18 2 17 8c-.5 3-5 3-5 6m0 5.5h.1"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="town" role="group" aria-label="Token islands"></div>
+    <p id="hello" hidden>One island per token!</p>
+    <template id="island">
+      <button class="island"><bdi></bdi><span class="number"></span><span class="identity"></span></button>
+    </template>
+
+    <section id="chat" aria-label="Tokenizer">
+      <div id="split" hidden>
+        <div id="pieces" role="group" aria-label="Tokens in reading order"></div>
+        <div id="pages" class="raised" hidden>
+          <button id="prev" aria-label="Previous islands"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+          <span id="range"></span>
+          <button id="next" aria-label="Next islands"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="compose raised">
+        <label for="message" aria-label="Message">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path fill="#7de7bc" d="M10 4H26Q33 4 33 11V20Q33 27 26 27H17L8 33V26Q3 25 3 20V11Q3 4 10 4Z"/>
+            <path stroke-width="4" d="M11 16h.1M18 16h.1M25 16h.1"/>
+          </svg>
+        </label>
+        <textarea id="message" rows="1" maxlength="512" placeholder="Type a message…" aria-label="Message" spellcheck="false" dir="auto"></textarea>
+        <button class="raised" id="sample" hidden>
+          <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M11 4Q12 14 20 15Q12 16 11 24Q10 16 2 15Q10 14 11 4Z" fill="#fff9df"/><path d="M21 2V8M18 5H24"/></svg>
+          Try example
+        </button>
+        <button id="clear" aria-label="Clear message" title="Clear message" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="guide" aria-labelledby="heading">
+    <form method="dialog">
+      <h2 id="heading">How it works</h2>
+      <button class="round raised" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+    </form>
+    <p>Type a message. Each <strong>token</strong> gets its own island. A token can be a word, part of a word, or even a single space. Try typing <strong>tokenizer</strong> slowly.</p>
+    <p>Tap an island or a coloured key to see its token ID and select its text. The numbers on the islands show reading order.</p>
+    <p>A dot <strong>·</strong> marks a space, <strong>↵</strong> a new line and <strong>⇥</strong> a tab. If a token cuts through a character, like an emoji, the key shows its bytes in hex.</p>
+    <label><input type="checkbox" id="motion" checked> Animate the pond and keys</label>
+    <footer>GPT-4o encoding (o200k_base) · Up to 512 characters. Your message stays in this browser.</footer>
+  </dialog>
+  <script src="../../dist/townlet.js"></script>
+  <script src="../pins.js"></script>
+  <script src="dist/encoder.js"></script>
+  <script src="pond.js"></script>
+  <script src="keys.js"></script>
+</body>
+</html>

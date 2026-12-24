@@ -1,4 +1,4 @@
-/** Both examples run on their own pages. The same address works here and in the HTML you take away. */
+/** Each example runs on its own page. The same address works here and in the HTML you take away. */
 import { $, coloured, copy } from './code.js';
 
 const library = new URL('dist/townlet.js', document.baseURI).href;
@@ -52,15 +52,51 @@ function mail(src) {
 </script>`;
 }
 
+/** @param {string} src */
+function type(src) {
+  return `<div id="town" style="height: 70vh"></div>
+<input id="message" placeholder="Type a message" maxlength="64">
+<script src="${library}"></script>
+<script src="${src}dist/encoder.js"></script>
+<script src="${src}pond.js"></script>
+<script>
+  const town = Townlet.createTown('#town', {
+    world: tokenPond(), title: 'Token Keys', board: false
+  });
+  const message = document.querySelector('#message');
+  message.oninput = () => {
+    const tokens = Tokenizer.tokenize(message.value);
+    town.pause();
+    town.set(tokens.map(({ label }, i) => ({
+      ...keyAt(i), name: label
+    })));
+    town.resume();
+  };
+  message.oninput();
+</script>`;
+}
+
+const starters = {
+  'Beat Bay': {
+    code: band, world: 'bay.js', hint: 'Start with six places and a play button. Each instrument moves to the beat of its own part.',
+  },
+  'Star Post': {
+    code: mail, world: 'planets.js', hint: 'Start with six places and a button. Each click delivers a letter and raises a flag.',
+  },
+  'Token Keys': {
+    code: type, world: 'pond.js', hint: 'Start with an empty pond. Each token in the message gets a place of its own.',
+  },
+};
+
 /** @param {string} title @param {string} src */
 function showCode(title, src) {
   const dialog = /** @type {HTMLDialogElement} */ ($('#snippet'));
   const sheet = $('pre', dialog);
   const status = $('[role=status]', dialog);
   const choices = $('[role=group]', dialog).querySelectorAll('button');
-  const musical = src.endsWith('/beat-bay/');
+  const starter = starters[title];
   $('h2', dialog).textContent = title;
-  $('a', dialog).setAttribute('href', src + (musical ? 'bay.js' : 'planets.js'));
+  $('a', dialog).setAttribute('href', src + starter.world);
 
   /** @param {string} kind */
   function choose(kind) {
@@ -71,10 +107,8 @@ function showCode(title, src) {
   src="${src}"
   style="width: 100%; height: clamp(600px, 85vh, 800px); border: 0"
   loading="lazy">
-</iframe>` : musical ? band(src) : mail(src);
-    $('.hint', dialog).textContent = embed ? `Paste this into your page to play the full version of ${title}.`
-      : musical ? 'Start with six places and a play button. Each instrument moves to the beat of its own part.'
-      : 'Start with six places and a button. Each click delivers a letter and raises a flag.';
+</iframe>` : starter.code(src);
+    $('.hint', dialog).textContent = embed ? `Paste this into your page to play the full version of ${title}.` : starter.hint;
     $('code', sheet).replaceChildren(coloured(html));
     sheet.scrollTop = 0;
     status.textContent = '';

@@ -262,6 +262,7 @@ town.destroy();
 | [`my-world.html`](examples/my-world.html) | A world of your own to start from |
 | [Beat Bay](examples/beat-bay/) | Mix a track on six musical islands. Each instrument is a place. |
 | [Star Post](examples/star-post/) | Plan a mail route around six planets. A delivery changes a place's state. |
+| [Token Keys](examples/token-keys/) | Type a message and watch each GPT-4o token get its own island. Tokenization runs in the browser. |
 | [`live.js`](examples/live.js) | A server that sends events. This is what `npm start` runs. |
 | [`ci.js`](examples/ci.js) | The CI of any GitHub repository: `node examples/ci.js nodejs/node` |
 

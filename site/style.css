@@ -172,21 +172,21 @@ header a:hover { background: rgb(6 40 58 / 0.3); }
 }
 #demos h2 { text-align: center; font-weight: 650; text-shadow: 0 0.06em #081d425c; }
 #demos h2 span { color: var(--press); }
-.posters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.6rem, 3.6vw, 4rem); width: min(100%, 76rem); }
+.posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.6rem, 2.6vw, 3rem); width: min(100%, 82rem); }
 .posters article {
   --pad: clamp(1rem, 2vw, 1.8rem); position: relative; display: flex; flex-direction: column; padding: var(--pad);
   background: #fffaf0; color: var(--slip); border-radius: 1.5rem; rotate: -1.35deg; pointer-events: auto;
   box-shadow: 0 0.5rem #061d37a8, 0 1.4rem 2.7rem #06182b52; transition: rotate 0.25s, translate 0.25s;
 }
-.posters article + article { rotate: 1.35deg; }
+.posters article:nth-child(even) { rotate: 1.35deg; }
 .picture { margin: calc(0.5rem - var(--pad)) calc(0.5rem - var(--pad)) 1.1rem; border-radius: 1.1rem; overflow: hidden; background: var(--deep); }
 .picture img { display: block; width: 100%; height: auto; transition: scale 0.45s cubic-bezier(0.24, 1, 0.32, 1); }
 .posters h3 { font-size: clamp(2rem, 3.4vw, 3.1rem); }
 .posters p { flex: 1; margin-top: 0.5rem; color: #324d5d; font-size: 1.02rem; }
-.posters .doors { gap: 1rem; margin-top: 1.1rem; padding-bottom: 0.4rem; }
+.posters .doors { gap: 0.5rem; margin-top: 1.1rem; padding-bottom: 0.4rem; }
 .launch { text-decoration: none; }
 .launch::after { content: ''; position: absolute; inset: 0; border-radius: 1.5rem; }
-.launch .press { padding-inline: 1.7em; box-shadow: 0 0.28em var(--press-edge); }
+.launch .press { padding-inline: 1.35em; box-shadow: 0 0.28em var(--press-edge); }
 .launch .press::before { content: ''; display: inline-block; border: 0.36em solid transparent; border-left: 0.56em solid; border-right: 0; margin-right: 0.48em; }
 .code, .back { position: relative; padding: 0.55em 0.8em; border-radius: 0.65em; font: 550 1.1rem/1.2 Fredoka, ui-rounded, sans-serif; }
 .code::before { content: '</>'; font: 700 0.85em Recursive, monospace; letter-spacing: -0.1em; margin-right: 0.55em; }
@@ -198,7 +198,7 @@ header a:hover { background: rgb(6 40 58 / 0.3); }
   .launch:hover .press { translate: 0 -0.12em; box-shadow: 0 0.4em var(--press-edge); }
   .launch:active .press { translate: 0 0.22em; box-shadow: 0 0.06em var(--press-edge); }
 }
-@media (max-width: 740px) {
+@media (max-width: 900px) {
   .posters { grid-template-columns: minmax(0, 1fr); max-width: 30rem; gap: 2.4rem; }
   #demos { padding-block: 4rem; }
   #demos h2 { font-size: min(9.8vw, 3.7rem); }
