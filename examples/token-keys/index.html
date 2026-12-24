@@ -53,7 +53,16 @@
     <div id="town" role="group" aria-label="Token islands"></div>
     <p id="hello" hidden>One island per token!</p>
     <template id="island">
-      <button class="island"><bdi></bdi><span class="number"></span><span class="identity"></span></button>
+      <button class="island">
+        <svg viewBox="0 0 200 60" aria-hidden="true">
+          <g class="sparkles" fill="var(--paper)">
+            <path d="M32 6Q34 22 46 24Q34 26 32 42Q30 26 18 24Q30 22 32 6ZM173 20Q175 32 184 34Q175 36 173 48Q171 36 162 34Q171 32 173 20Z"/>
+            <path fill="var(--gold)" d="M158 2Q160 10 167 12Q160 14 158 22Q156 14 149 12Q156 10 158 2Z"/>
+          </g>
+          <path class="pointer" fill="var(--gold)" stroke-width="4" d="M82 3H118L100 22Z"/>
+        </svg>
+        <bdi></bdi><span class="number"></span><span class="identity"></span>
+      </button>
     </template>
 
     <section id="chat" aria-label="Tokenizer">

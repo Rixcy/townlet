@@ -242,6 +242,16 @@ test('Token Keys finds the right text for repeated tokens and split characters',
   assert.deepEqual(await pieces.allTextContents(), ['·six']);
   await page.getByRole('button', { name: 'Previous islands' }).click();
   assert.deepEqual(await pieces.allTextContents(), ['one', '·two', '·two', '·three', '·four', '·five']);
+
+  // Tabbing across the islands should also reveal the matching key in the scrolling strip.
+  await page.locator('#town .island').nth(4).focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await pieces.last().evaluate((key) => {
+    const box = key.getBoundingClientRect();
+    const strip = key.parentElement.getBoundingClientRect();
+    return box.left >= strip.left && box.right <= strip.right && getComputedStyle(key).outlineStyle !== 'none';
+  }), 'the last key should be visible and outlined');
+
   await page.locator('#pieces').getByRole('button', { name: 'Token 3: ·two, ID 1920' }).click();
   assert.deepEqual(await selection(), [7, 11]);
   await message.fill('a 🐸!');

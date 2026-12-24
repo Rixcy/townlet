@@ -25,6 +25,7 @@ pin(hello, '');
 const postcard = find('#postcard');
 const narrow = matchMedia('(max-width: 600px), (max-height: 480px)');
 const pageSize = () => narrow.matches || postcard ? 6 : plots.length;
+const nearest = { block: 'nearest', inline: 'nearest' };
 const keys = [];
 let tokens = [];
 let first = 0;
@@ -38,7 +39,7 @@ function highlight(index) {
 function select(index) {
   const { start, end } = tokens[first + index];
   highlight(index);
-  keys[index].piece.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  keys[index].piece.scrollIntoView(nearest);
   message.focus({ preventScroll: true });
   message.setSelectionRange(start, end);
 }
@@ -47,17 +48,24 @@ function addKey({ id, state }, index) {
   const island = find('#island').content.firstElementChild.cloneNode(true);
   const piece = document.createElement('button');
   piece.className = 'piece raised';
-  for (const button of [island, piece]) {
+  const pair = [island, piece];
+  const light = (reason, on) => {
+    for (const button of pair) button.classList.toggle(reason, on);
+  };
+  for (const button of pair) {
     button.style.setProperty('--paint', keycaps[state]);
     button.onclick = () => select(index);
-    button.onpointerenter = () => {
-      island.classList.add('over');
-      piece.classList.add('over');
+    button.onpointerenter = ({ pointerType }) => {
+      if (pointerType === 'touch') return;
+      light('over', true);
+      if (button === island && !find('.piece:focus-visible')) piece.scrollIntoView(nearest);
     };
-    button.onpointerleave = () => {
-      island.classList.remove('over');
-      piece.classList.remove('over');
+    button.onpointerleave = () => light('over', false);
+    button.onfocus = () => {
+      light('focused', true);
+      piece.scrollIntoView(nearest);
     };
+    button.onblur = () => light('focused', false);
   }
   pin(island, id);
   find('#pieces').append(piece);
@@ -106,7 +114,7 @@ function show(index) {
   find('#prev').disabled = first === 0;
   find('#next').disabled = first + size >= tokens.length;
   find('#range').textContent = page.length === 1 ? `${first + 1}` : `${first + 1}–${first + page.length}`;
-  keys[index - first]?.piece.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  keys[index - first]?.piece.scrollIntoView(nearest);
 }
 
 // Fly relative to the destination so that a key follows its island even if the
