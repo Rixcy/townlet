@@ -47,6 +47,8 @@ const CLIMB = 1.4;
 const FADE = 700;
 /** About how wide a plot is, for the size of its label. */
 const PLOT = 9.7;
+/** A large town on a sharp screen is drawn with about this many pixels, because more only cost time. It never gets less than one for each pixel of the page. */
+const PIXELS = 4e6;
 /** The longest step that `advance` takes at once, in seconds. */
 const STEP = 1 / 20;
 
@@ -321,7 +323,9 @@ export class Town {
   }
 
   get #ratio() {
-    return Math.min(this.#slow.most, devicePixelRatio);
+    const { clientWidth, clientHeight } = this.#stageBox;
+    const enough = Math.max(1, Math.sqrt(PIXELS / (clientWidth * clientHeight || 1)));
+    return Math.min(this.#slow.most, devicePixelRatio, enough);
   }
 
   get #dark() {
