@@ -20,3 +20,9 @@ await build({
   ...shared, entryPoints: ['examples/footprint/plots.js'], outfile: 'examples/footprint/dist/plots.js',
   format: 'iife', globalName: 'Plots', sourcemap: false,
 });
+
+// A script tag can load the sample in a saved HTML starter or from a file URL, unlike fetch.
+await build({
+  ...shared, entryPoints: ['examples/overtone/audio/track.js'], outfile: 'examples/overtone/dist/track.js',
+  format: 'iife', globalName: 'Overtone', loader: { '.ogg': 'binary' }, sourcemap: false,
+});

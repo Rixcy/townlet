@@ -35,7 +35,7 @@ function audio(src) {
 <input id="time" type="range" aria-label="Time" value="0" step="0.01" disabled>
 <script src="${library}"></script>
 <script src="${diagram}"></script>
-<script src="${src}parallax.js"></script>
+<script src="${src}dist/track.js"></script>
 <script src="${src}spectrum.js"></script>
 <script src="${src}meters.js"></script>
 <script>
@@ -43,7 +43,7 @@ function audio(src) {
   const levels = new Float32Array(96);
   const town = townDiagram(meters, meterBank(levels), '2d');
   if (!town) meters.textContent = 'This starter needs WebGL 2.';
-  else parallax().then(buffer => {
+  else Overtone.decode().then(buffer => {
     const spectrum = analyse(buffer);
     const time = document.querySelector('#time');
     time.max = buffer.duration;

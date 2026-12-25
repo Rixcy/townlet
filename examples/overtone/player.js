@@ -27,7 +27,10 @@ function waveform(progress) {
   ctx.clearRect(0, 0, width, height);
   for (let i = 0; i < bars; i++) {
     const a = Math.floor(i * peaks.length / bars), b = Math.ceil((i + 1) * peaks.length / bars);
-    const h = Math.max(2, Math.min(1, Math.max(...peaks.subarray(a, b))) * (height - 4));
+    // Average the short peaks so a kick in every bar doesn't hide the quieter passages.
+    let sum = 0;
+    for (let j = a; j < b; j++) sum += peaks[j];
+    const h = Math.max(2, Math.min(1, sum / (b - a)) * (height - 4));
     ctx.fillStyle = i / bars < progress ? '#ff734f' : '#797b84';
     ctx.fillRect((i + .25) * width / bars, (height - h) / 2, 2, h);
   }
@@ -163,18 +166,16 @@ document.addEventListener('keydown', event => {
   if (!event.repeat) play.click();
 });
 
-const sample = parallax();
 let request = 0, timeout;
 async function load(file) {
   const ticket = ++request;
   const notice = $('#notice');
   clearTimeout(timeout);
   notice.hidden = false;
-  notice.textContent = file ? 'Decoding audio on this device…' : 'Rendering Parallax…';
+  notice.textContent = file ? 'Decoding audio on this device…' : 'Loading sample…';
   try {
     if (file && file.size > 50_000_000) throw new RangeError();
-    // Decode at a known rate so the spectrum always covers 20 Hz to 20 kHz.
-    const track = file ? await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await file.arrayBuffer()) : await sample;
+    const track = await Overtone.decode(file);
     if (ticket !== request) return;
     buffer = track;
   } catch (error) {
@@ -185,8 +186,8 @@ async function load(file) {
     return;
   }
   notice.hidden = true;
-  $('#name').textContent = $('#name').title = file?.name || 'Parallax';
-  $('#source').textContent = file ? 'Local file' : 'Sample track';
+  $('#name').textContent = $('#name').title = file?.name || 'Split Light';
+  $('#source').textContent = file ? 'Local file' : 'ElevenLabs';
   $('#sample').hidden = !file;
   $('#duration').textContent = clock(buffer.duration);
   const channels = ['Mono', 'Stereo'][buffer.numberOfChannels - 1] || `${buffer.numberOfChannels} channels`;

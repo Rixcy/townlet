@@ -63,7 +63,7 @@
         <path d="M0 49Q8 31 22 43Q41 64 64 28V64H0Z" fill="#211734"/>
         <path d="M-2 56Q13 35 27 50T67 34V40Q37 71 27 56T-2 60Z" fill="#f16049"/>
       </svg>
-      <div><bdi id="name">Parallax</bdi><span id="source">Sample track</span></div>
+      <div><bdi id="name"></bdi><span id="source"></span></div>
     </div>
     <div class="transport">
       <button id="restart" title="Back to start" aria-label="Back to start" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14"/><path class="filled" d="M19 4v16L7 12Z"/></svg></button>
@@ -76,7 +76,7 @@
     <div class="timeline">
       <span id="elapsed">0:00</span>
       <div><canvas id="wave" aria-hidden="true"></canvas><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Seek" disabled></div>
-      <span id="duration">0:24</span>
+      <span id="duration">0:00</span>
     </div>
     <div class="volume">
       <button id="mute" title="Mute" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -85,10 +85,10 @@
       <input id="volume" type="range" min="0" max="100" value="70" aria-label="Volume">
     </div>
   </footer>
-  <p role="status" id="notice">Rendering Parallax…</p>
+  <p role="status" id="notice">Loading sample…</p>
   <script src="../../dist/townlet.js"></script>
   <script src="../diagram.js"></script>
-  <script src="parallax.js"></script>
+  <script src="dist/track.js"></script>
   <script src="spectrum.js"></script>
   <script src="meters.js"></script>
   <script src="display.js"></script>

@@ -274,6 +274,12 @@ test('Footprint follows a file from the size ranking to its folder and back', as
   assert.equal(await selected.locator('bdi').textContent(), 'dist/plots.js');
   await page.getByRole('button', { name: 'Show containing folder' }).tap();
   assert.equal(await folder.textContent(), 'dist');
+  // The shaded side of the column should pick the same file as its top in plan view.
+  const bar = await page.locator('.block').boundingBox();
+  await page.touchscreen.tap(bar.x + bar.width / 2, bar.y + bar.height * .8);
+  assert.equal(await selected.locator('bdi').textContent(), 'plots.js');
+  await page.getByRole('button', { name: 'Clear selection' }).tap();
+  assert.ok(await selected.isHidden());
   await page.getByRole('button', { name: '2D' }).tap();
   await page.locator('.block .roof').tap();
   const { size } = await stat(new URL(example('footprint/dist/plots.js')));
@@ -331,7 +337,10 @@ test('Overtone measures both channels before and after listening to a frequency 
   assert.equal(await page.locator('#note').textContent(), 'A5');
   assert.ok(Math.abs(await pitch() - 880) < 0.2);
   await page.getByRole('button', { name: 'Load sample' }).click();
-  await page.getByText('Parallax', { exact: true }).waitFor();
+  await page.getByText('Split Light', { exact: true }).waitFor();
+  assert.equal(await seek.getAttribute('max'), '32');
+  assert.equal(await page.getByRole('button', { name: 'Loop' }).getAttribute('aria-pressed'), 'true');
+  assert.ok(await pitch() > 20);
   assert.equal(await seek.inputValue(), '0');
   assert.deepEqual(complaints, []);
 });

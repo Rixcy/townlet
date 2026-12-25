@@ -27,10 +27,7 @@ h1 { font-size: 23px; letter-spacing: -.055em; line-height: 1; gap: 10px; font-w
 #open { background: var(--blue); color: white; border: 1px solid #2449ef; box-shadow: inset 0 1px #ffffff39, var(--lift); padding: 10px 16px; font-weight: 580; border-radius: 9px; }
 #open:hover { background: #2146e5; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(330px, 27vw, 422px); min-height: 0; }
-#map {
-  position: relative; overflow: hidden; isolation: isolate; user-select: none;
-  background: radial-gradient(#cdd3df .85px, transparent .95px) center / 19px 19px, var(--paper);
-}
+#map { position: relative; overflow: hidden; isolation: isolate; user-select: none; background: var(--paper); }
 .top, .bottom { position: absolute; z-index: 2; justify-content: space-between; gap: 12px; inset: auto var(--edge); pointer-events: none; }
 .top { top: var(--edge); }
 .bottom { bottom: var(--edge); }
@@ -58,23 +55,34 @@ nav { background: var(--paper); }
 #frame { position: absolute; inset: 0; touch-action: pan-y; overflow: hidden; }
 #frame.zoomed { cursor: grab; touch-action: none; }
 #frame.dragging, #frame.dragging .block { cursor: grabbing; }
-#scene { position: absolute; width: 100%; aspect-ratio: 1; transform-origin: top left; }
-#scene:has(.native) { mix-blend-mode: multiply; }
-#blocks, #town { position: absolute; inset: 0; width: 100%; height: 100%; }
-#blocks { stroke: none; overflow: visible; }
-#town { pointer-events: none; }
-.block { cursor: pointer; fill: var(--color); stroke: #ffffff48; stroke-width: .65; }
-.block .roof { fill: color-mix(in srgb, var(--color), white 22%); }
-.block .side { fill: color-mix(in srgb, var(--color), #0c154a 23%); }
-.block .rim { fill: none; stroke: none; }
+#grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(var(--dot, #cdd3df) .85px, transparent .95px) center / 19px 19px;
+}
+#blocks, #town { position: absolute; left: 0; top: 0; width: 100%; height: auto; aspect-ratio: 1; transform-origin: top left; }
+#blocks { stroke: none; overflow: visible; pointer-events: auto; }
+#town { pointer-events: none; mix-blend-mode: darken; }
+.block { cursor: pointer; fill: var(--color); stroke-width: 3; }
+.block .facet { fill: url(#facet); }
+.block .shade { fill: url(#shade); }
+.block .seams { fill: none; stroke: #ffffff38; }
+.block .cap { stroke: #13185055; }
+.block .roof { fill: url(#light); stroke: #ffffffaf; }
+.block .rim { fill: var(--paper); fill-opacity: 0; pointer-events: none; }
 .flat .roof { fill: color-mix(in srgb, var(--color) var(--tint), white); stroke: var(--color); }
-.block.hot .rim { stroke: #141b30; stroke-width: 2; }
+.block.hot .rim { stroke: #141b30; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .block.hot .roof { fill: color-mix(in srgb, var(--color), white 55%); }
-.block.muted { opacity: .16; }
-.native:not(.flat) .block:not(.hot, .muted) { fill-opacity: 0; stroke: none; }
-.native .block.muted { opacity: .85; }
-.native .muted path:not(.rim) { fill: white; stroke: none; }
+.block.muted .rim { fill-opacity: .76; }
+@media (prefers-reduced-motion: no-preference) {
+  .block .rim { transition: fill-opacity .12s ease-out; }
+}
+/* Middle gray leaves Townlet's colours and cast shadows intact under the SVG highlights. */
+#grid:has(.native:not(.flat)) { --dot: #6a6d71; mix-blend-mode: hard-light; }
+.native:not(.flat) .block { fill: #808080; }
+.native .facet, .native .shade { opacity: .68; }
+.native:not(.flat) .hot .roof { fill: #c7c7c7; }
 .shadow { filter: blur(5px); fill: #192f5739; pointer-events: none; }
+#blocks:has(.muted) .shadow { opacity: .45; }
 .flat .shadow, .native .shadow { display: none; }
 #tag {
   position: absolute; gap: 8px; max-width: min(260px, 85vw); font-size: 13px; font-weight: 560;

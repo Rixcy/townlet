@@ -261,7 +261,7 @@ town.destroy();
 | [`busy-day.html`](examples/busy-day.html) | A made-up busy day, in all three worlds, in 3D and in 2D |
 | [`my-world.html`](examples/my-world.html) | A world of your own to start from |
 | [Footprint](examples/footprint/) | Explore a local folder by file size. The map shows the 144 largest files. The list includes them all. |
-| [Overtone](examples/overtone/) | Play the sample or open an audio file up to 50 MB. Drag across the spectrum to hear a frequency band. |
+| [Overtone](examples/overtone/) | Play “Split Light”, a loop generated for Overtone with ElevenLabs, or open an audio file up to 50 MB. Drag across the spectrum to hear a frequency band. |
 | [Beat Bay](examples/beat-bay/) | Mix a track on six musical islands. Each instrument is a place. |
 | [Star Post](examples/star-post/) | Plan a mail route around six planets. A delivery changes a place's state. |
 | [Token Keys](examples/token-keys/) | Type a message and watch each GPT-4o token get its own island. Tokenization runs in the browser. |

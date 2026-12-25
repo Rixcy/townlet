@@ -1,10 +1,33 @@
+// The rounded square in blocks.js, seen along its diagonal in a 200 × 200 box.
+const back = 'M-93 0q0 -7 7 -14l72 -72q14 -14 28 0l72 72q7 7 7 14';
+const front = 'q0 7 -7 14l-72 72q-14 14 -28 0l-72 -72q-7 -7 -7 -14';
+const hull = h => `${back}v${h}${front}Z`;
+
+function column(height, unit) {
+  const side = hull(height * unit);
+  const roof = `<path class="roof" d="${hull(0)}"/>`;
+  const rim = `<path class="rim" d="${side}"/>`;
+  if (!unit) return roof + rim;
+  // Count from the floor so neighbouring columns have the same spacing, even at different heights.
+  const step = blockWidth * .75;
+  let seams = '';
+  for (let y = step; y < height - 2 * capHeight; y += step) seams += `M93 ${(height - y) * unit}${front}`;
+  return `
+    <path d="${side}"/>
+    <path class="facet" d="${side}"/>
+    <path class="shade" d="${side}"/>
+    <path class="seams" d="${seams}"/>
+    <path class="cap" d="${hull(capHeight * unit)}"/>
+    ${roof}${rim}`;
+}
+
 function fileMap(preview, pick) {
   const frame = document.querySelector('#frame');
-  const scene = document.querySelector('#scene');
+  const canvas = document.querySelector('#town');
   const svg = document.querySelector('#blocks');
   const tag = document.querySelector('#tag');
   const towers = [];
-  const town = accelerated() ? townDiagram(document.querySelector('#town'), fileBlocks(towers)) : null;
+  const town = accelerated() ? townDiagram(canvas, fileBlocks(towers)) : null;
   svg.classList.toggle('native', !!town);
   let bounds, active, drag;
   let flat = false, zoom = 1, dx = 0, dy = 0;
@@ -17,24 +40,15 @@ function fileMap(preview, pick) {
     bounds = { x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top };
     svg.classList.toggle('flat', flat);
     const shadow = sorted.map(({ x, y, rise }) => `M${x - w},${y}l${w},${-d} ${w + rise * .44},${d + rise * .14} ${-w},${d}Z`).join('');
-    svg.innerHTML = `<defs>
-      <linearGradient id="shade" x1="0" x2="0" y1="0" y2="1">
-        <stop stop-color="#091747" stop-opacity="0"/><stop offset="1" stop-color="#091747" stop-opacity=".19"/>
-      </linearGradient>
-    </defs><path class="shadow" d="${shadow}"/>`;
+    svg.innerHTML = `<path class="shadow" d="${shadow}"/>`;
     for (const tower of sorted) {
-      const { x, y, rise: h, file, color, amount } = tower;
+      const { x, y, rise, height, file, color, amount } = tower;
       const g = document.createElementNS(svg.namespaceURI, 'g');
       g.setAttribute('class', 'block');
-      g.setAttribute('transform', `translate(${x},${y - h})`);
+      g.setAttribute('transform', `translate(${x},${y - rise}) scale(${w / 100},${d / 100})`);
       g.style.setProperty('--color', color);
       g.style.setProperty('--tint', `${18 + 82 * amount}%`);
-      g.innerHTML = `
-        <path d="M${-w},0 L0,${d} V${h + d} L${-w},${h}Z"/>
-        <path class="side" d="M${w},0 L0,${d} V${h + d} L${w},${h}Z"/>
-        <path fill="url(#shade)" stroke="none" d="M${-w},0 L0,${d} ${w},0 V${h} L0,${h + d} ${-w},${h}Z"/>
-        <path class="roof" d="M${-w},0 L0,${-d} ${w},0 0,${d}Z"/>
-        <path class="rim" d="M${-w},0 L0,${-d} ${w},0 V${h} L0,${h + d} ${-w},${h}Z"/>`;
+      g.innerHTML = column(height, 100 * rise / (d * height));
       tower.element = g;
       g.onpointerenter = e => { if (!drag && e.pointerType === 'mouse') preview(file); };
       g.onpointerleave = () => preview(null);
@@ -82,7 +96,8 @@ function fileMap(preview, pick) {
     const clamp = (v, size) => Math.sign(v) * Math.min(Math.abs(v), size * unit * (1 - 1 / zoom) / 2);
     dx = clamp(dx, bounds.width);
     dy = clamp(dy, bounds.height);
-    scene.style.transform = `translate(${width / 2 + dx - bounds.x * unit}px,${bounds.middle + dy - bounds.y * unit}px) scale(${unit * 1000 / width})`;
+    const x = width / 2 + dx - bounds.x * unit, y = bounds.middle + dy - bounds.y * unit;
+    canvas.style.transform = svg.style.transform = `translate(${x}px,${y}px) scale(${unit * 1000 / width})`;
     frame.classList.toggle('zoomed', zoom > 1);
     document.querySelector('#fit').textContent = `${zoom * 100}%`;
     document.querySelector('#out').disabled = zoom === 1;
