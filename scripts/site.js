@@ -24,9 +24,11 @@ const examples = await context({
   entryPoints: [
     'dist/townlet.js', 'dist/townlet.js.map', 'examples/pins.js', 'examples/beat-bay/*', 'examples/star-post/*',
     'examples/token-keys/*', 'examples/token-keys/dist/encoder.js',
+    'examples/diagram.js', 'examples/inter.woff2', 'examples/inter-OFL.txt',
+    'examples/footprint/*', 'examples/footprint/dist/plots.js', 'examples/overtone/*',
   ],
   outbase: '.', outdir,
-  loader: { '.html': 'copy', '.js': 'copy', '.map': 'copy', '.css': 'copy', '.webp': 'copy' },
+  loader: { '.html': 'copy', '.js': 'copy', '.map': 'copy', '.css': 'copy', '.webp': 'copy', '.woff2': 'copy', '.txt': 'copy' },
 });
 
 if (serving) {

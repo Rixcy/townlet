@@ -173,6 +173,9 @@ header a:hover { background: rgb(6 40 58 / 0.3); }
 #demos h2 { text-align: center; font-weight: 650; text-shadow: 0 0.06em #081d425c; }
 #demos h2 span { color: var(--press); }
 .posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.6rem, 2.6vw, 3rem); width: min(100%, 82rem); }
+@media (min-width: 901px) {
+  .posters.tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .posters article {
   --pad: clamp(1rem, 2vw, 1.8rem); position: relative; display: flex; flex-direction: column; padding: var(--pad);
   background: #fffaf0; color: var(--slip); border-radius: 1.5rem; rotate: -1.35deg; pointer-events: auto;

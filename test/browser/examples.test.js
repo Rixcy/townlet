@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import test, { after, before } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -258,6 +259,80 @@ test('Token Keys finds the right text for repeated tokens and split characters',
   assert.deepEqual(await pieces.allTextContents(), ['a', '20 F0 9F', '90', 'B8', '!']);
   await pieces.nth(2).click();
   assert.deepEqual(await selection(), [2, 4]);
+  assert.deepEqual(complaints, []);
+});
+
+test('Footprint follows a file from the size ranking to its folder and back', async (t) => {
+  const { page, complaints } = await visit(t, example('footprint/index.html'), { locale: 'en-US', hasTouch: true, viewport: { width: 390, height: 812 } });
+  const selected = page.locator('#selection');
+  const folder = page.locator('#path bdi');
+  assert.equal(await folder.textContent(), 'townlet');
+  await page.locator('#picker').setInputFiles(fileURLToPath(example('footprint/')));
+  await folder.filter({ hasText: 'footprint' }).waitFor();
+  await page.getByRole('button', { name: 'Largest files' }).tap();
+  await page.locator('.entry[title="dist/plots.js"]').tap();
+  assert.equal(await selected.locator('bdi').textContent(), 'dist/plots.js');
+  await page.getByRole('button', { name: 'Show containing folder' }).tap();
+  assert.equal(await folder.textContent(), 'dist');
+  await page.getByRole('button', { name: '2D' }).tap();
+  await page.locator('.block .roof').tap();
+  const { size } = await stat(new URL(example('footprint/dist/plots.js')));
+  assert.equal(await selected.locator('bdi').textContent(), 'plots.js');
+  assert.equal(await selected.locator('p').textContent(), `${size.toLocaleString('en-US')} bytes · 100% of folder`);
+  await page.keyboard.press('Escape');
+  assert.ok(await selected.isHidden());
+  await page.keyboard.press('Escape');
+  assert.equal(await folder.textContent(), 'footprint');
+  await page.getByRole('button', { name: 'Load sample' }).tap();
+  assert.equal(await folder.textContent(), 'townlet');
+  assert.deepEqual(complaints, []);
+});
+
+test('Overtone measures both channels before and after listening to a frequency band', async (t) => {
+  const { page, complaints } = await visit(t, example('overtone/index.html'));
+  // A4, then A5, at one quarter of full scale. Adding the two channels would give silence.
+  const rate = 44100;
+  const wav = Buffer.alloc(44 + 3 * rate * 4);
+  wav.write('RIFF');
+  wav.writeUInt32LE(wav.length - 8, 4);
+  wav.write('WAVEfmt ', 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(2, 22);
+  wav.writeUInt32LE(rate, 24);
+  wav.writeUInt32LE(rate * 4, 28);
+  wav.writeUInt16LE(4, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write('data', 36);
+  wav.writeUInt32LE(wav.length - 44, 40);
+  for (let i = 0; i < 3 * rate; i++) {
+    const sample = Math.round(8192 * Math.sin(2 * Math.PI * (i < rate ? 440 : 880) * i / rate));
+    wav.writeInt16LE(sample, 44 + i * 4);
+    wav.writeInt16LE(-sample, 46 + i * 4);
+  }
+  await page.getByRole('button', { name: 'Spectrum', exact: true }).click();
+  await page.locator('#picker').setInputFiles({ name: 'octave.wav', mimeType: 'audio/wav', buffer: wav });
+  await page.getByText('octave.wav').waitFor();
+  const pitch = async () => Number(await page.locator('#hz').textContent());
+  assert.ok(Math.abs(await pitch() - 440) < 0.2);
+  assert.equal(await page.locator('#note').textContent(), 'A4');
+  const db = Number((await page.locator('#db').textContent()).replace('−', '-'));
+  assert.ok(Math.abs(db + 12.04) < 0.3, `measured ${db} dBFS`);
+  const seek = page.getByRole('slider', { name: 'Seek' });
+  await seek.press('ArrowRight');
+  await seek.press('ArrowRight');
+  const band = page.getByRole('slider', { name: 'Frequency' });
+  await band.press('Home');
+  assert.equal(await band.getAttribute('aria-valuetext'), '20.0 Hz');
+  await page.keyboard.down('Enter');
+  await page.getByRole('button', { name: 'Pause' }).waitFor();
+  await page.keyboard.up('Enter');
+  assert.equal(await seek.inputValue(), '2');
+  assert.equal(await page.locator('#note').textContent(), 'A5');
+  assert.ok(Math.abs(await pitch() - 880) < 0.2);
+  await page.getByRole('button', { name: 'Load sample' }).click();
+  await page.getByText('Parallax', { exact: true }).waitFor();
+  assert.equal(await seek.inputValue(), '0');
   assert.deepEqual(complaints, []);
 });
 

@@ -14,3 +14,9 @@ await build({
   ...shared, entryPoints: ['examples/token-keys/tokenize.js'], outfile: 'examples/token-keys/dist/encoder.js',
   format: 'iife', globalName: 'Tokenizer', charset: 'utf8', sourcemap: false, banner: { js: `/*! gpt-tokenizer\n${license}*/` },
 });
+
+// Footprint uses the same plots and camera for its pointer targets and its map without WebGL.
+await build({
+  ...shared, entryPoints: ['examples/footprint/plots.js'], outfile: 'examples/footprint/dist/plots.js',
+  format: 'iife', globalName: 'Plots', sourcemap: false,
+});

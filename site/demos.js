@@ -2,6 +2,61 @@
 import { $, coloured, copy } from './code.js';
 
 const library = new URL('dist/townlet.js', document.baseURI).href;
+const diagram = new URL('examples/diagram.js', document.baseURI).href;
+
+/** @param {string} src */
+function files(src) {
+  return `<div id="map" style="height: 70vh"></div>
+<label><input type="checkbox" id="flat"> View from above</label>
+<script src="${library}"></script>
+<script src="${diagram}"></script>
+<script src="${src}dist/plots.js"></script>
+<script src="${src}blocks.js"></script>
+<script>
+  const images = { color: '#4165ff', order: 0 };
+  const code = { color: '#ff783c', order: 1 };
+  const sizes = [8120, 5600, 3200, 2048, 910, 600, 420, 286];
+  const towers = Plots.arrange(sizes.map((size, i) => ({
+    size, group: i < 3 ? images : code
+  })));
+  const map = document.querySelector('#map');
+  const town = townDiagram(map, fileBlocks(towers));
+  if (town) {
+    town.set(towers.map((_, i) => ({ id: String(i), state: 'file' })));
+    const flat = document.querySelector('#flat');
+    flat.onchange = () => town.setView(flat.checked ? '2d' : '3d');
+  } else map.textContent = 'This starter needs WebGL 2.';
+</script>`;
+}
+
+/** @param {string} src */
+function audio(src) {
+  return `<div id="meters" style="aspect-ratio: 2"></div>
+<input id="time" type="range" aria-label="Time" value="0" step="0.01" disabled>
+<script src="${library}"></script>
+<script src="${diagram}"></script>
+<script src="${src}parallax.js"></script>
+<script src="${src}spectrum.js"></script>
+<script src="${src}meters.js"></script>
+<script>
+  const meters = document.querySelector('#meters');
+  const levels = new Float32Array(96);
+  const town = townDiagram(meters, meterBank(levels), '2d');
+  if (!town) meters.textContent = 'This starter needs WebGL 2.';
+  else parallax().then(buffer => {
+    const spectrum = analyse(buffer);
+    const time = document.querySelector('#time');
+    time.max = buffer.duration;
+    time.disabled = false;
+    time.oninput = () => {
+      const { bands, hz } = spectrum(time.valueAsNumber);
+      meterLevels(bands, levels);
+      town.apply({ type: 'stat', id: 'peak', value: hz });
+    };
+    time.oninput();
+  });
+</script>`;
+}
 
 /** @param {string} src */
 function band(src) {
@@ -77,6 +132,12 @@ function type(src) {
 }
 
 const starters = {
+  Footprint: {
+    code: files, world: 'blocks.js', hint: 'Give the map eight file sizes, largest first. Switch between the skyline and a view from above.',
+  },
+  Overtone: {
+    code: audio, world: 'meters.js', hint: 'Drag a slider through the sample track. Each of the 96 meters follows one band of frequencies.',
+  },
   'Beat Bay': {
     code: band, world: 'bay.js', hint: 'Start with six places and a play button. Each instrument moves to the beat of its own part.',
   },
@@ -108,7 +169,7 @@ function showCode(title, src) {
   style="width: 100%; height: clamp(600px, 85vh, 800px); border: 0"
   loading="lazy">
 </iframe>` : starter.code(src);
-    $('.hint', dialog).textContent = embed ? `Paste this into your page to play the full version of ${title}.` : starter.hint;
+    $('.hint', dialog).textContent = embed ? `Paste this into your page to include the full version of ${title}.` : starter.hint;
     $('code', sheet).replaceChildren(coloured(html));
     sheet.scrollTop = 0;
     status.textContent = '';
