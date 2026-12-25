@@ -38,21 +38,24 @@ export function bake(pieces, lives, reach = 14) {
     const flipped = m[0] * n[0] + m[1] * n[1] + m[2] * n[2] < 0;
     const hasFace = piece.surface === SURFACES.halo || piece.surface === SURFACES.shade;
     const when = lives?.get(piece) ?? ALWAYS;
+    const paints = [piece.color, piece.shine, piece.alpha * 255, Math.min(255, piece.shade * 100)];
+    const kinds = [piece.glows, piece.move, piece.surface, piece.worn ? 1 : 0];
+    const glow = Math.min(255, piece.glow * 85);
 
     for (let c = 0; c < corners; c++) {
       // A mirrored piece would show its inside, so its triangles are wound the other way.
-      const from = (flipped ? c - (c % 3) + [0, 2, 1][c % 3] : c) * 3;
+      const from = (flipped && c % 3 ? c - (c % 3) + 3 - (c % 3) : c) * 3;
       const to = at + c;
-      const [x, y, z] = [shape.position[from], shape.position[from + 1], shape.position[from + 2]];
+      const x = shape.position[from], y = shape.position[from + 1], z = shape.position[from + 2];
       position[to * 3] = m[0] * x + m[4] * y + m[8] * z + m[12];
       position[to * 3 + 1] = m[1] * x + m[5] * y + m[9] * z + m[13];
       position[to * 3 + 2] = m[2] * x + m[6] * y + m[10] * z + m[14];
 
-      const [i, j, k] = [shape.normal[from], shape.normal[from + 1], shape.normal[from + 2]];
+      const i = shape.normal[from], j = shape.normal[from + 1], k = shape.normal[from + 2];
       const nx = n[0] * i + n[3] * j + n[6] * k;
       const ny = n[1] * i + n[4] * j + n[7] * k;
       const nz = n[2] * i + n[5] * j + n[8] * k;
-      const scale = (flipped ? -127 : 127) / (Math.hypot(nx, ny, nz) || 1);
+      const scale = (flipped ? -127 : 127) / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
       normal[to * 4] = nx * scale;
       normal[to * 4 + 1] = ny * scale;
       normal[to * 4 + 2] = nz * scale;
@@ -61,11 +64,16 @@ export function bake(pieces, lives, reach = 14) {
         rim[to * 4 + axis] = hasFace ? shape.position[from + axis] * 255 : shape.rim[from + axis];
         pivot[to * 3 + axis] = piece.pivot[axis];
       }
-      rim[to * 4 + 3] = Math.min(255, piece.glow * 85);
-      paint.set([piece.color, piece.shine, piece.alpha * 255, Math.min(255, piece.shade * 100)], to * 4);
-      kind.set([piece.glows, piece.move, piece.surface, piece.worn ? 1 : 0], to * 4);
-      motion.set(piece.motion, to * 4);
-      life?.set([when.enters, when.leaves], to * 2);
+      rim[to * 4 + 3] = glow;
+      for (let part = 0; part < 4; part++) {
+        paint[to * 4 + part] = paints[part];
+        kind[to * 4 + part] = kinds[part];
+        motion[to * 4 + part] = piece.motion[part];
+      }
+      if (life) {
+        life[to * 2] = when.enters;
+        life[to * 2 + 1] = when.leaves;
+      }
     }
     at += corners;
   }
