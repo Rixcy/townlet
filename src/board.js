@@ -44,6 +44,13 @@ export class Board {
     }
   }
 
+  /** Takes away every number, and the news that is still passing by. */
+  clear() {
+    this.#cells.clear();
+    this.figures.replaceChildren();
+    this.#ticker.clear();
+  }
+
   /** @param {number} dt */
   tick(dt) {
     this.#ticker.tick(dt);
@@ -200,7 +207,7 @@ class Ticker {
       return;
     }
     const room = this.element.clientWidth;
-    if (room !== this.#room) this.#clear();
+    if (room !== this.#room) this.clear();
     this.#room = room;
     // An empty strip fills up from the left, so there is something to read from the start.
     const lines = this.#items.size ? 1 : Math.max(1, this.ledger.places.size);
@@ -238,14 +245,14 @@ class Ticker {
   setStill(still) {
     if (still === this.#still) return;
     this.#still = still;
-    this.#clear();
-    this.#wait = 0;
+    this.clear();
   }
 
-  #clear() {
+  clear() {
     for (const { run } of this.#items) run.cancel();
     this.#items.clear();
     this.element.replaceChildren();
+    this.#wait = 0;
   }
 
   /** @param {boolean} running */

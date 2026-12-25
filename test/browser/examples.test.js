@@ -134,6 +134,46 @@ test('my-world.html draws every state, and lets time pass for a picture', async 
   assert.deepEqual(complaints, []);
 });
 
+test('a town that starts over keeps its canvas and nothing else', async (t) => {
+  const { page, complaints } = await visit(t, example('my-world.html'));
+  await label(page, 'A failed place', 'Failed').waitFor();
+  const kept = await page.evaluate(() => {
+    const root = document.querySelector('.townlet').shadowRoot;
+    const canvas = root.querySelector('canvas');
+    town.apply([{ type: 'stat', id: 'teams', value: { Web: 9 } }, { type: 'news', text: 'Old news' }]);
+    town.details(true);
+    // Once everything that comes in gets a scene, one place is being built and another one cleared.
+    town.advance(2);
+    return new Promise((resolve) => setTimeout(() => {
+      town.apply([{ type: 'place', id: 'late', name: 'Late place', state: 'working', crew: ['Ada'] }, { type: 'gone', id: 'failed' }]);
+      town.advance(2);
+      town.startOver({ title: 'Second town', rules: { working: { label: 'Packing' } } });
+      town.apply([
+        { type: 'town', places: [{ id: 'order', name: 'Order 1', state: 'working', crew: ['Lin'] }] },
+        { type: 'stat', id: 'cost', value: 12 }, { type: 'stat', id: 'teams', value: { Packing: 2 } },
+      ]);
+      town.advance(1);
+      resolve(root.querySelector('canvas') === canvas && root.querySelectorAll('canvas').length === 1);
+    }, 1200));
+  });
+  assert.ok(kept, 'it got another canvas');
+  await label(page, 'Order 1', 'Packing').waitFor();
+  await label(page, 'Second town', '0 done').waitFor();
+  assert.equal(await page.locator('.label').count(), 2);
+  assert.equal(await page.locator('.details li button').count(), 1);
+  assert.deepEqual(await page.locator('.figures h3').allTextContents(), ['cost', 'teams'], 'the numbers are not in the order they came in');
+  assert.equal(await page.locator('.ticker').getByText('Old news').count(), 0);
+  assert.deepEqual(await page.evaluate(() => [town.inspect().places, town.inspect().waiting]), [1, 0]);
+
+  // Without any words it only forgets, and new places still come in with a scene later on.
+  await page.evaluate(() => town.startOver());
+  await label(page, 'Order 1').waitFor({ state: 'detached' });
+  await label(page, 'Second town', '0 done').waitFor();
+  await page.evaluate(() => town.setTitle('Third town'));
+  await label(page, 'Third town').waitFor();
+  assert.deepEqual(complaints, []);
+});
+
 test('my-world.html is a flat map in 2D, and stands up again in 3D', async (t) => {
   const { page, complaints } = await visit(t, example('my-world.html?view=2d'));
   const names = ['planning', 'working', 'reviewing', 'waiting', 'ready', 'done', 'failed'].map((state) => `A ${state} place`);

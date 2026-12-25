@@ -42,13 +42,13 @@ export function live(section) {
     log.prepend(line);
   };
 
-  /** Clears the ground for another day. @param {string} title @param {typeof days[string]['rules']} rules */
+  /** Clears the ground for another day, in the same town: a new one takes a second to set up. @param {string} title @param {typeof days[string]['rules']} rules */
   const open = (title, rules) => {
     stop();
     stop = () => {};
-    town?.destroy();
     log.replaceChildren();
-    town = createTown('#live', { title, rules, world: worlds[world.value].world, mode: on(night) ? 'night' : 'day', view: on(flat) ? '2d' : '3d' });
+    if (town) town.startOver({ title, rules });
+    else town = createTown('#live', { title, rules, world: worlds[world.value].world, mode: on(night) ? 'night' : 'day', view: on(flat) ? '2d' : '3d' });
   };
 
   /** Asks GitHub how a repository is doing, now and every so often. @param {string} name */

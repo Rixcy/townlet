@@ -97,6 +97,16 @@ export class Director {
     for (const id of this.town.ledger.places.keys()) this.#settle(id, 0);
   }
 
+  /** Gives every plot back to the trees at once, for a ledger that was cleared. The land stays. */
+  clear() {
+    this.settleAll();
+    for (const { place } of this.plots.values()) if (place) this.#clearAtOnce(place.id, 0);
+    this.crew.clear();
+    // Scenes that were cut short may have called the wagon, or thrown some dust and confetti.
+    this.clearers.clear();
+    this.town.bits.clear();
+  }
+
   /** @param {number} dt @param {number} now @param {boolean} still finishes what is under way, but nobody travels */
   tick(dt, now, still) {
     const pace = this.changes.pace;

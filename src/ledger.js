@@ -55,6 +55,16 @@ export class Ledger {
     this.clock = clock;
   }
 
+  /** Forgets everything. @param {Record<string, Rule>} rules what states look like from now on */
+  clear(rules) {
+    this.rules = rules;
+    this.places.clear();
+    this.stats.clear();
+    this.news = [];
+    this.keepsakes = [];
+    this.done = 0;
+  }
+
   /**
    * Takes in checked messages.
    * @param {Known[]} messages

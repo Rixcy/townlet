@@ -121,6 +121,12 @@ export class Crew {
     for (const person of this.#crews.get(id)?.people.values() ?? []) person.leaving = true;
   }
 
+  /** Everyone is gone at once. */
+  clear() {
+    for (const { people } of this.#crews.values()) for (const { figure } of people.values()) this.figures.remove(figure);
+    this.#crews.clear();
+  }
+
   /** @param {number} dt @param {number} now */
   tick(dt, now) {
     for (const [id, { cell, people }] of this.#crews) {

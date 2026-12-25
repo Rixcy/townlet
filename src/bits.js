@@ -54,6 +54,11 @@ export class Bits {
     }
   }
 
+  clear() {
+    for (const { figure } of this.#bits) this.figures.remove(figure);
+    this.#bits = [];
+  }
+
   /** @param {number} dt */
   tick(dt) {
     this.#bits = this.#bits.filter((bit) => {

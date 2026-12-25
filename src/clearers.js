@@ -51,6 +51,12 @@ export class Clearers {
     this.at = null;
   }
 
+  /** Is gone at once, without going home. */
+  clear() {
+    this.at = this.#ride = this.#site = null;
+    this.wagon.group.visible = false;
+  }
+
   /** Sends the workers to a plot, or back to the wagon. @param {Cell | null} cell */
   send(cell) {
     this.#site = cell;

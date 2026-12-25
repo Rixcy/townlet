@@ -98,10 +98,9 @@ export function maker(form) {
 
   /** @type {ReturnType<typeof createTown> | undefined} */
   let town;
-  /** The town reads its title from here whenever it writes its labels. @type {import('../src/town.js').TownOptions} */
-  let options = {};
   let stop = () => {};
   let day = days.agents;
+  const title = () => nameOf() || 'Your tool';
   const mode = () => (field('night').checked ? 'night' : 'day');
   const world = () => {
     const own = input();
@@ -109,9 +108,8 @@ export function maker(form) {
   };
   const open = () => {
     stop();
-    town?.destroy();
-    options = { title: nameOf() || 'Your tool', rules: day.rules, world: world(), mode: mode(), view: field('flat').checked ? '2d' : '3d' };
-    town = createTown('#preview', options);
+    if (town) town.startOver({ rules: day.rules });
+    else town = createTown('#preview', { title: title(), rules: day.rules, world: world(), mode: mode(), view: field('flat').checked ? '2d' : '3d' });
     stop = play(day, town.apply);
   };
   const near = new IntersectionObserver(([{ isIntersecting }]) => {
@@ -137,10 +135,8 @@ export function maker(form) {
     } else if (name === 'world') {
       mixed = {};
       repaint();
-    } else if (name === 'name') {
-      options.title = nameOf() || 'Your tool';
-      town?.setMode(mode());
-    } else if (name === 'night') town?.setMode(mode());
+    } else if (name === 'name') town?.setTitle(title());
+    else if (name === 'night') town?.setMode(mode());
     else if (name === 'flat') town?.setView(field('flat').checked ? '2d' : '3d');
     else if (name === 'subject') {
       const known = Object.values(days).find(({ subject }) => subject === value.trim());

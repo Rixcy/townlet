@@ -65,6 +65,7 @@ export class Viewer {
   /** Goes straight to where the whole town can be seen, the next time that is worked out. */
   arrive() {
     this.#started = false;
+    this.#lean.left = 0;
   }
 
   /** Glances at something that happens. @param {{ x: number, z: number }} spot */

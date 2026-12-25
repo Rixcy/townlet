@@ -200,6 +200,29 @@ export class Town {
   };
 
   /**
+   * Empties the town for something else to show, under another title and with rules of its own. It
+   * keeps its world and everything the graphics card has, so this is much quicker than a new town.
+   * What you leave out stays as it was.
+   * @param {Pick<TownOptions, 'title' | 'rules'>} [options]
+   */
+  startOver = ({ title = this.#options.title, rules = this.#options.rules } = {}) => {
+    this.#options = { ...this.#options, title, rules };
+    this.#ledger.clear(mergeRules(this.#world.rules, rules));
+    this.#details.update();
+    this.#scene?.director.clear();
+    this.#layout.forget();
+    this.#viewer.focus(null);
+    this.#viewer.arrive();
+    this.#board.clear();
+    write(this.#said, '');
+    this.#quietUntil = performance.now() + CATCH_UP;
+    this.#started = false;
+    this.#changed = true;
+    this.#stir();
+    this.#save();
+  };
+
+  /**
    * Listens to an address: Server-Sent Events, lines of JSON, a WebSocket, or plain JSON that is
    * read again every few seconds. It reconnects by itself.
    * @param {string} url
@@ -233,6 +256,13 @@ export class Town {
     this.#open();
     this.#layout.forget();
     this.#paint();
+  };
+
+  /** Changes the name under the middle of town. @param {string} title */
+  setTitle = (title) => {
+    this.#options = { ...this.#options, title };
+    this.#changed = true;
+    this.#stir();
   };
 
   /** @param {'day' | 'night' | 'auto' | 'clock'} mode */

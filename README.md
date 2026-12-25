@@ -246,6 +246,8 @@ const town = createTown('#town', {
 town.setWorld(circuit);       // the same places, in another world
 town.setMode('night');
 town.setView('2d');           // and '3d' lets it stand up again
+town.setTitle('New Town');
+town.startOver({ title, rules }); // empties it for something else to show, much quicker than a new town
 town.focus('login');          // goes there and opens its details
 town.pause();                 // and town.resume()
 town.destroy();
