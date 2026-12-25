@@ -4,7 +4,7 @@ export const $ = (/** @type {string} */ what, /** @type {ParentNode} */ where = 
 
 const STATES = new Set(['planning', 'working', 'reviewing', 'waiting', 'ready', 'done', 'failed']);
 /** A remark, a text with or without a colon after it, a number, a word with or without one, and everything else. */
-const TOKEN = /(\/\/.*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')(?=(\s*:)?)|(-?\d[\d.]*)|([\w$]+)(?=(\s*[:(])?)|(\s+)|(.)/g;
+const TOKEN = /((?<!:)\/\/.*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')(?=(\s*:)?)|(-?\d[\d.]*)|([\w$]+)(?=(\s*[:(])?)|(\s+)|(.)/g;
 
 /** @param {string} text */
 export function coloured(text) {

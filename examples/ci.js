@@ -6,6 +6,7 @@
  */
 
 import { setTimeout as sleep } from 'node:timers/promises';
+import { asPlace, asStats } from './runs.js';
 import { serve } from './serve.js';
 
 const { GITHUB_TOKEN: token, GITHUB_API: api = 'https://api.github.com', PORT: port = 4747 } = process.env;
@@ -18,23 +19,7 @@ const ask = async (path) => {
   return response.json();
 };
 
-/** What GitHub calls it, in the words of the town. */
-const states = { queued: 'planning', pending: 'planning', requested: 'planning', in_progress: 'working', waiting: 'waiting', success: 'done', failure: 'failed', timed_out: 'failed', action_required: 'waiting' };
-
-const asPlace = async (run) => {
-  const jobs = token && run.status === 'in_progress' ? (await ask(`runs/${run.id}/jobs?per_page=30`)).jobs : [];
-  const finished = jobs.filter((job) => job.status === 'completed').length;
-  return {
-    id: String(run.id),
-    name: run.name,
-    note: run.display_title,
-    state: states[run.conclusion ?? run.status] ?? 'done',
-    progress: jobs.length ? finished / jobs.length : undefined,
-    crew: jobs.length ? jobs.map((job) => ({ id: String(job.id), name: job.name, state: job.status === 'completed' ? 'done' : 'working' })) : [run.actor?.login ?? 'someone'],
-    link: run.html_url,
-    facts: { Branch: run.head_branch, Commit: run.head_sha.slice(0, 7), Event: run.event },
-  };
-};
+const placeOf = async (run) => asPlace(run, token && run.status === 'in_progress' ? (await ask(`runs/${run.id}/jobs?per_page=30`)).jobs : []);
 
 const { send } = await serve(Number(port));
 for (;;) {
@@ -42,10 +27,8 @@ for (;;) {
     const { workflow_runs: runs } = await ask('runs?per_page=30');
     // Finished runs stay for an hour. After that the clearing crew comes.
     const fresh = runs.filter((run) => run.status !== 'completed' || Date.now() - Date.parse(run.updated_at) < HOUR);
-    send({ type: 'town', places: await Promise.all(fresh.map(asPlace)) });
-    send({ type: 'stat', id: 'open', label: 'Running', value: runs.filter((run) => run.status !== 'completed').length });
-    const judged = runs.filter((run) => ['success', 'failure'].includes(run.conclusion));
-    send({ type: 'stat', id: 'green', label: 'Green', value: judged.filter((run) => run.conclusion === 'success').length / (judged.length || 1), format: 'percent' });
+    send({ type: 'town', places: await Promise.all(fresh.map(placeOf)) });
+    asStats(runs).forEach(send);
   } catch (error) {
     console.error(error.message);
   }

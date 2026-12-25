@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, viewport-fit=cover" />
-<title>Townlet: a stream of JSON, as a tiny living town</title>
-<meta name="description" content="Every build, order or server gets a building of its own. See how it works, put one on your page, and copy a prompt that has your coding agent make one for your tool." />
+<title>Townlet: a live town for your second screen</title>
+<meta name="description" content="Townlet draws a stream of JSON as a live town. Every build, order or server gets its own plot, and you can see from across the room which one needs you. Try it on your own GitHub repository." />
 <link rel="canonical" href="https://townlet.rickbooth.me/" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://townlet.rickbooth.me/" />
@@ -15,9 +15,10 @@
 <meta property="og:image:height" content="640" />
 <meta property="og:image:alt" content="The word TOWNLET as a harbour town, with a timber building for every letter." />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="theme-color" content="#1d7fa8" />
+<meta name="theme-color" content="#0b1530" />
+<script>try { document.documentElement.dataset.hour = localStorage.getItem('hour') ?? 'night'; } catch {}</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23ffc93c' d='M3 5h26v9H3z'/><path fill='%23fbf1dc' d='M11 14h10v15H11z'/><path fill='%23e2694a' d='M1 9 6 2h20l5 7z'/><path fill='%233f7f8f' d='M14 22h4v7h-4z'/></svg>" />
-<link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="style.css" />
 <script type="module" src="page.js"></script>
 </head>
@@ -25,103 +26,235 @@
 <body>
 <a class="skip" href="#prompt">Skip to the prompt</a>
 
-<div id="stage" aria-hidden="true"></div>
-<svg id="wires" aria-hidden="true"></svg>
-
 <header>
-  <a class="mark" href="#top">townlet</a>
+  <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffc93c" d="M3 5h26v9H3z"/><path fill="#fbf1dc" d="M11 14h10v15H11z"/><path fill="#e2694a" d="M1 9 6 2h20l5 7z"/><path class="window" d="M13.5 18h5v5h-5z"/></svg>townlet</a>
   <nav aria-label="Page">
-    <a href="#demos">Demos</a>
+    <a href="#states">States</a>
     <a href="#how">Set it up</a>
     <a href="#make">Make yours</a>
+    <a href="#demos">Examples</a>
     <a href="https://github.com/rixcy/townlet">GitHub</a>
+    <button class="hour" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/><path class="sun" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg><span></span></button>
   </nav>
 </header>
 
 <main id="top">
   <!-- ── Here it is ─────────────────────────────────────────────────────────────────────────── -->
-  <section class="hero" data-beat="hero">
-    <h1>Townlet</h1>
-    <div class="letters" role="group" aria-label="Seven places in town. Press one to send it to its next state."></div>
-    <div class="hello">
-      <p class="tagline">A stream of JSON,<br />as a tiny <span>living town.</span></p>
-      <div>
-        <p>Every build, order or server gets a building of its own. Cranes go up while it is being worked on, and a fire burns when it needs you.</p>
-        <p class="doors"><a class="press" href="#make">Make one for your tool</a><a class="plain" href="#see">See what it does</a></p>
+  <section class="hero">
+    <div class="scene" aria-hidden="true" inert><div></div></div>
+    <div class="intro">
+      <h1>See what needs you from across the room</h1>
+      <p>Townlet draws a stream of JSON as a live town for your second screen. Every build, order or server gets its own plot, and its state decides what stands there.</p>
+      <p class="doors"><a class="press" href="#make">Make one for your tool</a><a class="plain" href="#how">Set it up by hand</a></p>
+    </div>
+    <div class="ask" role="status" tabindex="-1" hidden>
+      <b></b>
+      <p></p>
+      <div></div>
+    </div>
+  </section>
+
+  <section class="try" id="try">
+    <div class="lead">
+      <h2>Every change is one line of JSON</h2>
+      <p>Pick what the town shows and read what it is told. Your own GitHub repository works too.</p>
+    </div>
+    <div class="demo">
+      <div class="bar">
+        <div class="days" role="group" aria-label="What the town shows"></div>
+        <div class="looks">
+          <label>World <select></select></label>
+          <button type="button" name="night" aria-pressed="false">Night</button>
+          <button type="button" name="flat" aria-pressed="false">Map view</button>
+        </div>
+      </div>
+      <div class="about">
+        <p></p>
+        <form hidden>
+          <label for="repository">Public repository</label>
+          <input id="repository" value="nodejs/node" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" />
+          <button type="submit">Show its CI</button>
+          <output></output>
+          <a href="https://github.com/rixcy/townlet/blob/main/examples/ci.js">See the code</a>
+        </form>
+      </div>
+      <div class="view">
+        <div id="live"></div>
+        <section class="feed" aria-labelledby="feed">
+          <h3 id="feed">Messages it receives</h3>
+          <ol tabindex="0" aria-labelledby="feed"></ol>
+        </section>
       </div>
     </div>
-    <div class="stream" aria-hidden="true"><ol></ol></div>
   </section>
 
-  <section class="stop" id="see" data-beat="planning">
-    <div class="words">
-      <h2>First there is a plan</h2>
-      <p>A new place starts as a drawing of itself. The crew bends over the table and works out what will stand there.</p>
-      <pre class="slip"><code>{"type": "place", "id": "translations", "state": "planning", "crew": ["Ada", "Lin"]}</code></pre>
+  <section class="states" id="states">
+    <div class="lead">
+      <h2>Seven states you can tell apart at a glance</h2>
+      <p>Each state changes what stands on the plot, so you can tell without reading a label. This is Cove, the default world.</p>
+    </div>
+    <ol class="key">
+      <li style="--tone: var(--planning)">
+        <div class="plot"><img class="by-night" src="states/planning-night.webp" alt="" width="360" height="360" loading="lazy" /><img class="by-day" src="states/planning.webp" alt="" width="360" height="360" loading="lazy" /></div>
+        <h3>planning</h3>
+        <p>A see-through plan of the building</p>
+        <p class="use">queued, scheduled, drafted</p>
+      </li>
+      <li style="--tone: var(--working)">
+        <div class="plot"><img class="by-night" src="states/working-night.webp" alt="" width="360" height="360" loading="lazy" /><img class="by-day" src="states/working.webp" alt="" width="360" height="360" loading="lazy" /></div>
+        <h3>working</h3>
+        <p>A crane and scaffolding, one floor at a time</p>
+        <p class="use">running, building, packing</p>
+      </li>
+      <li style="--tone: var(--reviewing)">
+        <div class="plot"><img class="by-night" src="states/reviewing-night.webp" alt="" width="360" height="360" loading="lazy" /><img class="by-day" src="states/reviewing.webp" alt="" width="360" height="360" loading="lazy" /></div>
+        <h3>reviewing</h3>
+        <p>A lighthouse with a turning beam</p>
+        <p class="use">in review, testing, checking</p>
+      </li>
+      <li style="--tone: var(--waiting)">
+        <div class="plot"><img class="by-night" src="states/waiting-night.webp" alt="" width="360" height="360" loading="lazy" /><img class="by-day" src="states/waiting.webp" alt="" width="360" height="360" loading="lazy" /></div>
+        <h3>waiting</h3>
+        <p>A signal fire and an orange label</p>
+        <p class="use">needs approval, blocked, down</p>
+      </li>
+      <li style="--tone: var(--ready)">
+        <div class="plot"><img class="by-night" src="states/ready-night.webp" alt="" width="360" height="360" loading="lazy" /><img class="by-day" src="states/ready.webp" alt="" width="360" height="360" loading="lazy" /></div>
+        <h3>ready</h3>
+        <p>Flags strung between the poles</p>
+        <p class="use">approved, ready to ship</p>
+      </li>
+      <li style="--tone: var(--done)">
+        <div class="plot"><img class="by-night" src="states/done-night.webp" alt="" width="360" height="360" loading="lazy" /><img class="by-day" src="states/done.webp" alt="" width="360" height="360" loading="lazy" /></div>
+        <h3>done</h3>
+        <p>A finished building with a flag</p>
+        <p class="use">merged, shipped, resolved</p>
+      </li>
+      <li style="--tone: var(--failed)">
+        <div class="plot"><img class="by-night" src="states/failed-night.webp" alt="" width="360" height="360" loading="lazy" /><img class="by-day" src="states/failed.webp" alt="" width="360" height="360" loading="lazy" /></div>
+        <h3>failed</h3>
+        <p>Only the walls are left</p>
+        <p class="use">errored, timed out, cancelled</p>
+      </li>
+    </ol>
+    <div class="rules">
+      <p>If your tool says <code>deploying</code> and <code>down</code>, keep those words. Rules give them a look and a label.</p>
+      <pre class="sheet"><code data-copy>createTown('#town', {
+  rules: {
+    deploying: { like: 'working' },
+    down: { like: 'waiting', label: 'Down' },
+  },
+});</code></pre>
     </div>
   </section>
 
-  <section class="stop long" data-beat="working">
-    <div class="words">
-      <h2>Then it grows</h2>
-      <p>Say how far along it is and the building follows, floor by floor. Keep scrolling. You are the one building it.</p>
-      <pre class="slip"><code>{"type": "place", "id": "onboarding", "state": "working", "progress": 0.10}</code></pre>
+  <!-- ── Here is how ────────────────────────────────────────────────────────────────────────── -->
+  <section class="how" id="how">
+    <div class="lead">
+      <h2>Set it up in four steps</h2>
+      <p>The town beside the steps runs the code you are reading.</p>
+    </div>
+    <div class="steps">
+      <ol>
+        <li data-step="page">
+          <h3>Put it on a page</h3>
+          <p>Clone it and install. That builds <code>dist/townlet.js</code>, one file with everything in it.</p>
+          <pre class="sheet"><code data-copy>git clone https://github.com/rixcy/townlet
+cd townlet && npm install</code></pre>
+          <p>Then give it an element to live in.</p>
+          <pre class="sheet"><code data-copy>&lt;div id="town" style="height: 100vh"&gt;&lt;/div&gt;
+&lt;script src="townlet.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const town = Townlet.createTown('#town');
+&lt;/script&gt;</code></pre>
+        </li>
+
+        <li data-step="set">
+          <h3>Say who is there</h3>
+          <p>Only the <code>id</code> is required. The rest shows up in the town and in its details.</p>
+          <pre class="sheet"><code data-copy>town.set([
+  { id: 'api', name: 'Checkout API',
+    state: 'working', progress: 0.6,
+    crew: ['Ada', 'Lin', 'Max'] },
+  { id: 'login', name: 'Login page',
+    state: 'waiting', crew: ['Noor'],
+    note: 'Which plan should this use?' },
+]);</code></pre>
+        </li>
+
+        <li data-step="apply">
+          <h3>Send what happens</h3>
+          <p>There are five kinds of message. Pick one, change it and send it to the town on this page.</p>
+          <form class="sheet console">
+            <div role="group" aria-label="Kinds of message"></div>
+            <textarea aria-label="Message" rows="4" spellcheck="false" autocapitalize="off"></textarea>
+            <p><button class="press" type="submit">Send it</button><output></output></p>
+          </form>
+        </li>
+
+        <li data-step="connect">
+          <h3>Or let it listen</h3>
+          <p>Give it an address that sends one line for every change. It reconnects by itself.</p>
+          <pre class="sheet"><code data-copy>town.connect('/events');</code></pre>
+          <p>The server says how things stand first, and then what changes.</p>
+          <pre class="sheet"><code data-copy>response.writeHead(200, {
+  'content-type': 'text/event-stream',
+});
+const send = (message) =&gt; response.write(
+  `data: ${JSON.stringify(message)}\n\n`);
+
+send({ type: 'town', places: builds.all() });
+builds.on('change', (build) =&gt;
+  send({ type: 'place', ...build }));</code></pre>
+        </li>
+      </ol>
+      <div class="running">
+        <figure>
+          <figcaption>Your page</figcaption>
+          <div id="town"></div>
+        </figure>
+      </div>
     </div>
   </section>
 
-  <section class="stop" data-beat="reviewing">
-    <div class="words">
-      <h2>Someone looks it over</h2>
-      <p>A lighthouse goes up next to it. Its beam keeps going round until the review is done.</p>
-      <pre class="slip"><code>{"type": "place", "id": "webhooks", "state": "reviewing"}</code></pre>
+  <!-- ── Now you ────────────────────────────────────────────────────────────────────────────── -->
+  <form id="maker">
+    <section class="make" id="make">
+      <div class="lead">
+        <h2>Make one for your tool</h2>
+        <p>Say what you track and how it should look. The preview runs on sample data, and the prompt below it changes with every choice.</p>
+      </div>
+      <div class="desk">
+        <div class="choices">
+          <label class="field">Your tool<input name="name" type="text" maxlength="24" placeholder="Acme" autocomplete="off" autocapitalize="words" spellcheck="false" /></label>
+          <label class="field">What it tracks<input name="subject" type="text" maxlength="40" value="coding agents" list="subjects" autocomplete="off" /></label>
+          <datalist id="subjects"></datalist>
+          <fieldset class="picks"><legend>World</legend><div></div></fieldset>
+          <fieldset class="pots"><legend>Colours</legend><div><button type="button">Shuffle</button></div></fieldset>
+          <div class="ticks">
+            <label><input type="checkbox" name="night" />Night</label>
+            <label><input type="checkbox" name="flat" />Map view</label>
+          </div>
+        </div>
+        <div id="preview"></div>
+      </div>
+    </section>
+
+    <section class="take" id="prompt">
+      <div>
+        <h2>Give this to your coding agent</h2>
+        <p>It has everything you picked, and tells the agent when it is done.</p>
+        <p class="doors"><button class="press" type="button" id="copy">Copy the prompt</button><span role="status"></span></p>
+      </div>
+      <div class="prompt"></div>
+    </section>
+  </form>
+
+  <section id="demos">
+    <div class="lead">
+      <h2>Made with Townlet</h2>
+      <p>Anything with a state can be a place. These five run on the same library, with worlds of their own.</p>
     </div>
-  </section>
-
-  <section class="stop" data-beat="waiting">
-    <div class="words">
-      <h2>It calls when it needs you</h2>
-      <p>A signal fire burns until somebody answers. You can see it from across the room.</p>
-      <pre class="slip"><code>{"type": "place", "id": "newsletter", "state": "waiting", "note": "Can this go out on a Friday?"}</code></pre>
-      <p class="doors"><button class="press" type="button" id="answer">Answer: yes, send it</button></p>
-    </div>
-  </section>
-
-  <section class="stop" data-beat="ready">
-    <div class="words">
-      <h2>Good news gets bunting</h2>
-      <p>Every check passed. Flags and lamps go up between the poles, and the crew stops to cheer.</p>
-      <pre class="slip"><code>{"type": "place", "id": "login", "state": "ready"}</code></pre>
-    </div>
-  </section>
-
-  <section class="stop" data-beat="done">
-    <div class="words">
-      <h2>Done gets fireworks</h2>
-      <p>Or confetti, if it happens by day. After that a flag stays up on the roof.</p>
-      <pre class="slip"><code>{"type": "place", "id": "exports", "state": "done"}</code></pre>
-    </div>
-  </section>
-
-  <section class="stop" data-beat="failed">
-    <div class="words">
-      <h2>And some days end like this</h2>
-      <p>When something breaks, only walls are left. Nobody has to open a log to notice.</p>
-      <pre class="slip"><code>{"type": "place", "id": "taxes", "state": "failed"}</code></pre>
-    </div>
-  </section>
-
-  <section class="turn" data-beat="worlds">
-    <div class="caption">
-      <h2>Same town, other worlds</h2>
-      <p>Five colours make a world. Townlet works out all the others, and the night as well. Three worlds come drawn by hand.</p>
-    </div>
-  </section>
-
-  <section class="world" data-world="circuit" data-night></section>
-  <section class="world" data-world="candy"></section>
-
-  <section id="demos" aria-labelledby="play">
-    <h2 id="play">Made with <span>Townlet</span></h2>
     <div class="posters tools">
       <article>
         <div class="picture"><img src="examples/footprint/map.webp" alt="A map of the Townlet folder. The tallest orange block represents card.jpg, a 209 KB image." width="1920" height="960" loading="lazy" /></div>
@@ -146,146 +279,42 @@
       <article>
         <div class="picture"><img src="examples/beat-bay/day.webp" alt="An octopus DJ surrounded by six tiny islands, each with its own instrument." width="1920" height="960" loading="lazy" /></div>
         <h3>Beat Bay</h3>
-        <p>Each island plays one part. Tap the islands to mix a track, then give the octopus the drop.</p>
+        <p>A mixing desk. Each instrument is a place, and tapping it turns its part on or off.</p>
         <div class="doors">
-          <a class="launch" href="examples/beat-bay/" aria-label="Play Beat Bay"><span class="press">Play</span></a>
+          <a class="launch" href="examples/beat-bay/" aria-label="Open Beat Bay"><span class="press">Open</span></a>
           <button type="button" class="code" aria-label="Get Beat Bay code">Code</button>
         </div>
       </article>
       <article>
         <div class="picture"><img src="examples/star-post/galaxy.webp" alt="A cat in a flying post office with six little planets waiting for their mail." width="2304" height="1152" loading="lazy" /></div>
         <h3>Star Post</h3>
-        <p>Six planets, six letters, one tank of fuel. Find a route that gets the mail to everyone.</p>
+        <p>A route puzzle. Each planet is a place, and a delivery changes its state.</p>
         <div class="doors">
-          <a class="launch" href="examples/star-post/" aria-label="Play Star Post"><span class="press">Play</span></a>
+          <a class="launch" href="examples/star-post/" aria-label="Open Star Post"><span class="press">Open</span></a>
           <button type="button" class="code" aria-label="Get Star Post code">Code</button>
         </div>
       </article>
       <article>
         <div class="picture"><img src="examples/token-keys/pond.webp" alt="A frog typing on a lily pad, surrounded by six islands spelling out Small frog, big dreams!" width="1920" height="960" loading="lazy" /></div>
         <h3>Token Keys</h3>
-        <p>Type a message and watch the keys fly. Each island holds one token, just as GPT reads it.</p>
+        <p>A tokenizer. Each token of your message is a place, split the way GPT-4o reads it.</p>
         <div class="doors">
-          <a class="launch" href="examples/token-keys/" aria-label="Play Token Keys"><span class="press">Play</span></a>
+          <a class="launch" href="examples/token-keys/" aria-label="Open Token Keys"><span class="press">Open</span></a>
           <button type="button" class="code" aria-label="Get Token Keys code">Code</button>
         </div>
       </article>
     </div>
   </section>
-
-  <!-- ── Here is how ────────────────────────────────────────────────────────────────────────── -->
-  <section class="how" id="how" data-look="blueprint">
-    <div class="anatomy" data-beat="anatomy">
-      <div class="words">
-        <div>
-          <h2>Here is how you build one</h2>
-          <p>Everything in town is one small object, and every line of it stands for something you can see.</p>
-        </div>
-        <pre class="sheet"><code class="parts"><span>{</span><span data-part="letter" data-number="1">  name: 'Onboarding',</span><span data-part="works" data-number="2">  state: 'working',</span><span data-part="floors" data-number="3">  progress: 0.95,</span><span data-part="crew" data-number="4">  crew: ['Max', 'Noor', 'Sol'],</span><span data-part="plot" data-number="5">  id: 'onboarding',</span><span>}</span></code></pre>
-      </div>
-    </div>
-
-    <div class="steps" data-beat="steps">
-      <div class="running">
-        <figure>
-          <figcaption><i></i><i></i><i></i><span>Your page</span></figcaption>
-          <div id="town"></div>
-        </figure>
-      </div>
-
-      <ol>
-        <li data-step="page">
-          <h3>Put it on a page</h3>
-          <p>Clone it and install. That builds <code>dist/townlet.js</code>, one file with everything in it.</p>
-          <pre class="sheet"><code data-copy>git clone https://github.com/rixcy/townlet
-cd townlet && npm install</code></pre>
-          <p>Then give it an element to live in.</p>
-          <pre class="sheet"><code data-copy>&lt;div id="town" style="height: 100vh"&gt;&lt;/div&gt;
-&lt;script src="townlet.js"&gt;&lt;/script&gt;
-&lt;script&gt;
-  const town = Townlet.createTown('#town');
-&lt;/script&gt;</code></pre>
-        </li>
-
-        <li data-step="set">
-          <h3>Say who is there</h3>
-          <p>Only the <code>id</code> is required. Everyone in the crew gets a tent and something to do.</p>
-          <pre class="sheet"><code data-copy>town.set([
-  { id: 'api', name: 'Checkout API',
-    state: 'working', progress: 0.6,
-    crew: ['Ada', 'Lin', 'Max'] },
-  { id: 'login', name: 'Login page',
-    state: 'waiting', crew: ['Noor'],
-    note: 'Which plan should this use?' },
-]);</code></pre>
-        </li>
-
-        <li data-step="apply">
-          <h3>Send what happens</h3>
-          <p>There are five kinds of message. Pick one, change it and send it to the town.</p>
-          <form class="sheet console">
-            <div role="group" aria-label="Kinds of message"></div>
-            <textarea aria-label="Message" rows="4" spellcheck="false" autocapitalize="off"></textarea>
-            <p><button class="press" type="submit">Send it</button><output></output></p>
-          </form>
-        </li>
-
-        <li data-step="connect">
-          <h3>Or let it listen</h3>
-          <p>Give it an address that sends one line for every change. It reconnects by itself.</p>
-          <pre class="sheet"><code data-copy>town.connect('/events');</code></pre>
-          <p>The server says how things stand first, and then what changes.</p>
-          <pre class="sheet"><code data-copy>response.writeHead(200, {
-  'content-type': 'text/event-stream',
-});
-const send = (message) =&gt; response.write(
-  `data: ${JSON.stringify(message)}\n\n`);
-
-send({ type: 'town', places: builds.all() });
-builds.on('change', (build) =&gt;
-  send({ type: 'place', ...build }));</code></pre>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- ── Now you ────────────────────────────────────────────────────────────────────────────── -->
-  <form id="maker" data-look="maker">
-    <section class="make" id="make" data-beat="make">
-      <div class="caption">
-        <h2>Now make it <span>yours</span></h2>
-        <p>Write the name of your tool, and it goes up letter by letter.</p>
-      </div>
-      <div class="desk">
-        <label class="name"><span>Your tool</span><input name="name" type="text" maxlength="24" placeholder="Acme" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" /></label>
-        <fieldset class="pots"><legend>Five colours</legend><div></div></fieldset>
-        <label class="dusk"><input type="checkbox" name="night" role="switch" /><span>Night</span></label>
-        <fieldset class="picks"><legend>World</legend><div></div></fieldset>
-        <a class="press onward" href="#prompt">Get the prompt<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v15M5.5 13l6.5 6.5 6.5-6.5" /></svg></a>
-      </div>
-    </section>
-
-    <section class="take" id="prompt" data-beat="take">
-      <div class="letter">
-        <div>
-          <h2>Give this to your agent</h2>
-          <p class="hint">It says what you picked. The yellow words are yours to change.</p>
-          <p class="doors"><button class="press" type="button" id="copy">Copy the prompt</button><span role="status"></span></p>
-        </div>
-        <div class="prompt"></div>
-      </div>
-    </section>
-  </form>
 </main>
 
 <footer>
-  <p>Townlet draws with <a href="https://threejs.org">three.js</a> and is yours under the <a href="https://github.com/rixcy/townlet/blob/main/LICENSE">MIT licence</a>.</p>
-  <p><a href="https://github.com/rixcy/townlet#readme">Read the docs</a><a href="https://github.com/rixcy/townlet/blob/main/docs/worlds.md">Make a world</a><a href="https://github.com/rixcy/townlet">GitHub</a></p>
+  <p>Townlet draws with <a href="https://threejs.org">three.js</a>. <a href="https://github.com/rixcy/townlet/blob/main/LICENSE">MIT licence</a>.</p>
+  <p><a href="https://github.com/rixcy/townlet#readme">Docs</a><a href="https://github.com/rixcy/townlet/blob/main/docs/worlds.md">World guide</a><a href="https://github.com/rixcy/townlet">GitHub</a></p>
 </footer>
 
 <dialog id="player" aria-labelledby="playing">
   <form method="dialog">
-    <button class="back">Demos</button>
+    <button class="back">Back</button>
     <h2 id="playing"></h2>
     <button class="code" type="button">Code</button>
   </form>

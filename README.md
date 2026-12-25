@@ -72,13 +72,13 @@ way examples/serve.js does, and send "gone" when one is over. Add two or three n
 the board that people would like to watch.
 ```
 
-Or make yours at [townlet.rickbooth.me](https://townlet.rickbooth.me/#make) first. Write the name of your tool, pick a world and mix your own colours. The prompt you copy there says what you made.
+Or make yours at [townlet.rickbooth.me](https://townlet.rickbooth.me/#make) first. Say what you track, pick a world and mix your own colours while a preview runs beside it. The prompt you copy there says what you made.
 
 <p align="center">
   <a href="https://townlet.rickbooth.me/#make">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/maker/night.webp">
-      <img src=".github/maker/day.webp" width="100%" alt="The page where you make your own. A name stands there as a town, with a building for every letter. Under it you write that name, mix five colours and pick a world.">
+      <img src=".github/maker/day.webp" width="100%" alt="The page where you make your own. On the left you write the name of your tool and what it tracks, pick a world and mix five colours. On the right a town with sample data shows what you picked.">
     </picture>
   </a>
 </p>
@@ -172,7 +172,7 @@ const candy = defineWorld({
 createTown('#town', { world: candy });
 ```
 
-Townlet makes every other colour from those, and the night as well. These seven are a few colours and a word or two each. Try a world on your own word at [townlet.rickbooth.me](https://townlet.rickbooth.me/#make).
+Townlet makes every other colour from those, and the night as well. These seven are a few colours and a word or two each. Try them at [townlet.rickbooth.me](https://townlet.rickbooth.me/#make).
 
 <p align="center">
   <picture>
@@ -266,7 +266,7 @@ town.destroy();
 | [Star Post](examples/star-post/) | Plan a mail route around six planets. A delivery changes a place's state. |
 | [Token Keys](examples/token-keys/) | Type a message and watch each GPT-4o token get its own island. Tokenization runs in the browser. |
 | [`live.js`](examples/live.js) | A server that sends events. This is what `npm start` runs. |
-| [`ci.js`](examples/ci.js) | The CI of any GitHub repository: `node examples/ci.js nodejs/node` |
+| [`ci.js`](examples/ci.js) | The CI of any GitHub repository: `node examples/ci.js nodejs/node`. Public ones also work [in the browser](https://townlet.rickbooth.me). |
 
 ## Work on it
 

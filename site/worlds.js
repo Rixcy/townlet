@@ -1,13 +1,12 @@
 /**
- * The worlds a visitor can pick. The first three come with Townlet. The others are what the page is
- * really about: a few colours and a word or two, and everything else is worked out from there.
+ * The worlds a visitor can pick. The first three come with Townlet. The others are a few colours and
+ * a word or two, and everything else is worked out from there.
  */
 
 import { defineWorld } from '../src/world.js';
 import { circuit } from '../src/worlds/circuit.js';
 import { cove } from '../src/worlds/cove.js';
 import { mesa } from '../src/worlds/mesa.js';
-import { parts } from './letters.js';
 
 /** @typedef {import('../src/world.js').World} World */
 /** @typedef {import('../src/world.js').WorldInput} WorldInput */
@@ -81,44 +80,3 @@ export const worlds = {
   circuit: { name: 'Circuit', like: 'a city of chips on a board', world: circuit },
   ...Object.fromEntries(Object.entries(inputs).map(([id, choice]) => [id, { ...choice, world: defineWorld(choice.input) }])),
 };
-
-/** The sun stands where it lights up the fronts of the letters. */
-const light = { from: /** @type {[number, number, number]} */ ([-0.24, 0.66, 0.86]), sun: 1.12, sky: 1.06 };
-
-/** A word reads best on six-sided plots. Circuit is made for square ones, so here it gets a board that fits. @param {import('../src/kit.js').Kit} kit @param {{ wild: boolean }} info */
-function board(kit, { wild }) {
-  kit.tile('metal', 0.14, -0.98, { grow: 0.22, shade: 0.9 });
-  kit.tile('soil', 0.62, -0.86, { grow: 0.02 });
-  kit.tile('trace', 0.07, -0.42, { grow: 0.05, glow: 0.45 });
-  kit.tile('ground', 0.26, -0.26, { grow: 0.12, round: 0.08 });
-  for (let i = 0; i < 8; i++) {
-    const [angle, near, far] = [(Math.floor(kit.random(0, 6)) + 0.5) * (Math.PI / 3), kit.random(0.6, 2), kit.random(2.8, 4.3)];
-    const [ax, az, bx, bz] = [Math.cos(angle) * near, Math.sin(angle) * near, Math.cos(angle) * far, Math.sin(angle) * far];
-    kit.bar('trace', [ax, 0.005, az], [bx, 0.005, bz], 0.07, { lit: 'trace' });
-    for (const [x, z] of [[ax, az], [bx, bz]]) kit.post('metal', [0.12, 0.05], [x, 0, z], { sides: 10 });
-  }
-  if (wild) return;
-  kit.post('path', [2.9, 0.04], [-0.6, 0, -0.6], { sides: 6 });
-  for (let i = 0; i < 6; i++) kit.box('ember', [0.12, 0.05, 0.5], [i * 0.24 + 0.55, 0.01, 2.75], { lit: 'ember' });
-}
-
-/** A world whose halls are letters. @param {World} world @returns {World} */
-export const lettered = ({ day, night, ...world }) => defineWorld({
-  ...world, day, night,
-  ...(world.shape === 'square' ? { shape: 'hex' } : {}),
-  light: { ...world.light, ...light },
-  parts: { ...world.parts, ...parts, ...(world.id === 'circuit' ? { ground: board } : {}) },
-});
-
-/** The same town as a drawing. Every colour is ink or paper. */
-export const blueprint = (() => {
-  const sheet = { ...cove.day };
-  for (const name of Object.keys(sheet)) sheet[name] = '#2f66c4';
-  Object.assign(sheet, { ground: '#3a72cf', wall: '#4680dc', roof: '#2f66c4', water: '#2456ae', shallow: '#5f92ea', deep: '#1f4d9f', foam: '#a9c8ff', ink: '#e4eeff', haze: '#1f4d9f', sun: '#ffffff', sky: '#ffffff', light: '#ffffff', smoke: '#7fa8f2' });
-  for (const name of ['planning', 'working', 'reviewing', 'waiting', 'ready', 'done', 'failed', 'flame', 'ember']) sheet[name] = '#e4eeff';
-  return defineWorld({
-    id: 'blueprint', around: 'grid', air: 'none', light, day: sheet, night: sheet,
-    look: { edges: { color: 'ink', width: 1.15, strength: 0.85 }, clouds: 0, haze: 0.9 },
-    parts: { ...cove.parts, ...parts },
-  });
-})();
