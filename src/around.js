@@ -1,6 +1,7 @@
 import {
   DataTexture, DataUtils, HalfFloatType, LinearFilter, Mesh, MeshLambertMaterial, PlaneGeometry, RedFormat,
 } from 'three';
+import { distanceTo } from './layout.js';
 import { fragmentHead, helpers } from './materials.js';
 
 /** What can lie around the plots. */
@@ -146,11 +147,19 @@ export class Around {
   }
 
   /**
-   * Adds land. `distance` tells how far a spot is from its edge.
-   * @param {{ x: number, z: number }} middle
-   * @param {(x: number, z: number) => number} distance
+   * Adds plots of one shape.
+   * @param {{ x: number, z: number }[]} middles
+   * @param {import('./maths.js').Flat[]} outline
    */
-  addLand({ x, z }, distance) {
+  addLand(middles, outline) {
+    const distance = distanceTo(outline);
+    const reach = Math.max(...outline.map(([x, z]) => Math.hypot(x, z)));
+    for (const middle of middles) this.#measure(middle, distance, reach);
+    this.#share();
+  }
+
+  /** @param {{ x: number, z: number }} middle @param {(x: number, z: number) => number} distance @param {number} reach how far its corners are from the middle */
+  #measure({ x, z }, distance, reach) {
     const range = (middle) => {
       const at = Math.floor(middle + CELLS / 2);
       return [Math.max(0, at - FAR), Math.min(CELLS - 1, at + FAR)];
@@ -159,11 +168,13 @@ export class Around {
     for (let j = top; j <= bottom; j++) {
       for (let i = left; i <= right; i++) {
         const at = j * CELLS + i;
-        const far = distance(i + 0.5 - CELLS / 2 - x, j + 0.5 - CELLS / 2 - z);
+        const [dx, dz] = [i + 0.5 - CELLS / 2 - x, j + 0.5 - CELLS / 2 - z];
+        // Most spots are nearer to another plot than they can be to this one.
+        if (Math.sqrt(dx * dx + dz * dz) - reach >= this.#far[at]) continue;
+        const far = distance(dx, dz);
         if (far < this.#far[at]) this.#far[at] = far;
       }
     }
-    this.#share();
   }
 
   /** Sends the distances to the graphics card, as half floats because those blend everywhere. */

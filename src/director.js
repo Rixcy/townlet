@@ -1,6 +1,5 @@
 import { Clearers } from './clearers.js';
 import { Crew } from './crew.js';
-import { distanceTo } from './layout.js';
 import { Queue } from './queue.js';
 import { Roamers } from './roamers.js';
 import { Scenery } from './scenery.js';
@@ -49,7 +48,6 @@ export class Director {
     this.crew = new Crew(town.figures, town.stage.palette);
     this.clearers = new Clearers(town);
     this.roamers = new Roamers(town);
-    this.edge = distanceTo(town.layout.shape.outline);
     this.changes = new Queue({
       play: (id) => this.#play(id),
       settle: (id) => this.#settle(id, 0.8),
@@ -278,13 +276,14 @@ export class Director {
       const scenery = new Scenery(stage);
       scenery.group.position.set(cell.x, seconds ? -DEEP : 0, cell.z);
       stage.scene.add(scenery.group);
-      stage.around.addLand(cell, this.edge);
       const plot = { cell, scenery, place: null, closing: false, depth: seconds ? 1 : 0 };
       this.plots.set(cell.index, plot);
       this.#draw(plot, 0);
     }
-    if (fresh.length) onLand();
-    return fresh.length > 0;
+    if (!fresh.length) return false;
+    stage.around.addLand(fresh, layout.shape.outline);
+    onLand();
+    return true;
   }
 
   /** Draws the plots whose bridge comes, goes or turns. @param {number} seconds */
