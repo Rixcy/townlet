@@ -70,8 +70,40 @@ export class Director {
     const figure = figures.add('clearer');
     figures.update();
     stage.render(0);
+    stage.check();
     figures.remove(figure);
     rehearsal.dispose();
+  }
+
+  /**
+   * Shows everything the way it is for the first time, bit by bit. Every plot has its place after
+   * the first step, so whatever happens in the meantime finds it.
+   * @returns {Generator<void, void>}
+   */
+  *build() {
+    const { stage, layout, ledger, onLand } = this.town;
+    this.#keepsakes = ledger.keepsakes;
+    for (const id of ledger.places.keys()) layout.take(id);
+    const land = layout.land();
+    for (const cell of land) this.#addPlot(cell, 0);
+    for (const place of ledger.places.values()) {
+      const plot = this.plotOf(place.id);
+      if (!plot) continue;
+      plot.place = place;
+      this.crew.show(place, plot.cell, true);
+    }
+    onLand();
+    yield;
+    for (let i = 0; i < land.length; i += 6) {
+      stage.around.addLand(land.slice(i, i + 6), layout.shape.outline);
+      yield;
+    }
+    for (const plot of this.plots.values()) {
+      if (this.#bridges.has(plot.cell.index)) continue;
+      this.#draw(plot, 0);
+      stage.send(plot.scenery.group);
+      yield;
+    }
   }
 
   /** The plot where a place stands, while it can be seen. @param {string} id */
@@ -272,18 +304,22 @@ export class Director {
   #layLand(seconds) {
     const { stage, layout, onLand } = this.town;
     const fresh = layout.land().filter((cell) => !this.plots.has(cell.index));
-    for (const cell of fresh) {
-      const scenery = new Scenery(stage);
-      scenery.group.position.set(cell.x, seconds ? -DEEP : 0, cell.z);
-      stage.scene.add(scenery.group);
-      const plot = { cell, scenery, place: null, closing: false, depth: seconds ? 1 : 0 };
-      this.plots.set(cell.index, plot);
-      this.#draw(plot, 0);
-    }
+    for (const cell of fresh) this.#draw(this.#addPlot(cell, seconds ? 1 : 0), 0);
     if (!fresh.length) return false;
     stage.around.addLand(fresh, layout.shape.outline);
     onLand();
     return true;
+  }
+
+  /** @param {Cell} cell @param {number} depth @returns {Plot} */
+  #addPlot(cell, depth) {
+    const { stage } = this.town;
+    const scenery = new Scenery(stage);
+    scenery.group.position.set(cell.x, -DEEP * depth, cell.z);
+    stage.scene.add(scenery.group);
+    const plot = { cell, scenery, place: null, closing: false, depth };
+    this.plots.set(cell.index, plot);
+    return plot;
   }
 
   /** Draws the plots whose bridge comes, goes or turns. @param {number} seconds */

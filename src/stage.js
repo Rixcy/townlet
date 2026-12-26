@@ -4,6 +4,7 @@ import {
 } from 'three';
 import { Air } from './air.js';
 import { Around } from './around.js';
+import { Cover } from './cover.js';
 import { LOOP } from './kit.js';
 import { Materials } from './materials.js';
 import { Palette } from './palette.js';
@@ -31,6 +32,8 @@ export function createRenderer(canvas) {
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.info.autoReset = false;
+  // Asking for the notes on a shader makes some browsers build it a second time. `check` only asks whether it works.
+  renderer.debug.checkShaderErrors = false;
   return renderer;
 }
 
@@ -43,6 +46,7 @@ export class Stage {
   /** @type {Framing} */ framing = { x: 0, z: 0, size: 20, turn: 0, steep: 0.72, above: 0 };
   reach = 30;
   night = 0;
+  /** What is left to see of the world before this one. @type {Cover | null} */ cover = null;
 
   /** @param {WebGLRenderer} renderer @param {import('./world.js').World} world */
   constructor(renderer, world) {
@@ -80,9 +84,64 @@ export class Stage {
     this.aim(this.framing);
   }
 
-  /** Gets the shaders ready that no other world may have needed yet. The page goes on meanwhile, in browsers that can do that. */
+  /** Gets ready to take over from another world, with the shaders that no world may have needed yet. The page goes on meanwhile. */
   async prepare() {
-    if (this.renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.all([this.around.mesh, ...this.air.meshes].map((mesh) => this.renderer.compileAsync(mesh, this.camera, this.scene)));
+    const { renderer, camera, scene } = this;
+    this.cover = new Cover();
+    scene.add(this.cover.mesh);
+    const meshes = [this.around.mesh, ...this.air.meshes, this.cover.mesh];
+    if (renderer.extensions.has('KHR_parallel_shader_compile')) return Promise.all(meshes.map((mesh) => renderer.compileAsync(mesh, camera, scene)));
+    for (const mesh of meshes) renderer.compile(mesh, camera, scene);
+    await this.#idle();
+  }
+
+  /**
+   * Waits until the graphics card has done everything so far. The first use of a shader asks for its
+   * details, and the page would stand still until all that comes before the answer is drawn.
+   */
+  async #idle() {
+    const gl = /** @type {WebGL2RenderingContext} */ (this.renderer.getContext());
+    const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    while (done && gl.getSyncParameter(done, gl.SYNC_STATUS) === gl.UNSIGNALED) await new Promise((resolve) => setTimeout(resolve, 8));
+    gl.deleteSync(done);
+  }
+
+  /** Says so when a shader does not work. */
+  check() {
+    const gl = this.renderer.getContext();
+    for (const { name, type, program } of /** @type {any[]} */ (this.renderer.info.programs)) {
+      if (!gl.isContextLost() && !gl.getProgramParameter(program, gl.LINK_STATUS)) console.error(`Townlet: the shader ${name || type} does not work. ${gl.getProgramInfoLog(program)}`);
+    }
+  }
+
+  /** Covers this stage with what is on the canvas. */
+  async take() {
+    const { cover } = this;
+    if (!cover) return;
+    cover.take(this.renderer);
+    await this.#idle();
+    cover.ready = true;
+  }
+
+  /** Sends something to the graphics card without drawing it, so the first picture has less to wait for. @param {import('three').Object3D} group */
+  send(group) {
+    const { renderer, lampCamera, lampMap, materials } = this;
+    const all = Object.values(materials.settled);
+    for (const material of all) material.visible = false;
+    lampCamera.layers.enableAll();
+    renderer.setRenderTarget(lampMap);
+    renderer.render(group, lampCamera);
+    renderer.setRenderTarget(null);
+    lampCamera.layers.set(LAMPS);
+    for (const material of all) material.visible = true;
+  }
+
+  /** Lets the last world fade a little further. @param {number} dt */
+  uncover(dt) {
+    if (!this.cover || this.cover.tick(dt)) return;
+    this.cover.dispose();
+    this.cover = null;
   }
 
   /** @param {number} width @param {number} height @param {number} ratio */
@@ -194,6 +253,7 @@ export class Stage {
   }
 
   dispose() {
+    this.cover?.dispose();
     this.around.dispose();
     this.air.dispose();
     this.materials.dispose();
