@@ -1,6 +1,6 @@
 import {
   Color, DirectionalLight, HalfFloatType, HemisphereLight, NoToneMapping, OrthographicCamera, PCFShadowMap, Scene,
-  Vector3, WebGLRenderer, WebGLRenderTarget,
+  Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from 'three';
 import { Air } from './air.js';
 import { Around } from './around.js';
@@ -23,7 +23,18 @@ const mixed = (a, b, amount) => a + (b - a) * amount;
  * @property {number} above 0 shows a town that stands, 1 a flat map of it
  */
 
-/** The renderer, the light and the camera. It knows nothing about places. */
+/** @param {HTMLCanvasElement} canvas */
+export function createRenderer(canvas) {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+  renderer.toneMapping = NoToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.info.autoReset = false;
+  return renderer;
+}
+
+/** One world's light and camera, drawn with a renderer that the next world can use again. It knows nothing about places. */
 export class Stage {
   #spot = new Vector3();
   aspect = 16 / 9;
@@ -33,15 +44,10 @@ export class Stage {
   reach = 30;
   night = 0;
 
-  /** @param {HTMLCanvasElement} canvas @param {import('./world.js').World} world */
-  constructor(canvas, world) {
+  /** @param {WebGLRenderer} renderer @param {import('./world.js').World} world */
+  constructor(renderer, world) {
     this.world = world;
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
-    this.renderer.toneMapping = NoToneMapping;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFShadowMap;
-    this.renderer.shadowMap.autoUpdate = false;
-    this.renderer.info.autoReset = false;
+    this.renderer = renderer;
 
     this.scene = new Scene();
     this.camera = new OrthographicCamera(-1, 1, 1, -1, 1, 420);
@@ -74,10 +80,17 @@ export class Stage {
     this.aim(this.framing);
   }
 
+  /** Gets the shaders ready that no other world may have needed yet. The page goes on meanwhile, in browsers that can do that. */
+  async prepare() {
+    if (this.renderer.extensions.has('KHR_parallel_shader_compile')) await Promise.all([this.around.mesh, ...this.air.meshes].map((mesh) => this.renderer.compileAsync(mesh, this.camera, this.scene)));
+  }
+
   /** @param {number} width @param {number} height @param {number} ratio */
   resize(width, height, ratio) {
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(width, height, false);
+    const { renderer } = this;
+    const { x, y } = renderer.getSize(new Vector2());
+    // A canvas that gets a size is made again, even when it is the size it had.
+    if (x !== width || y !== height || renderer.getPixelRatio() !== ratio) renderer.setDrawingBufferSize(width, height, ratio);
     this.aspect = width / Math.max(1, height);
     this.view = { width, height };
     this.aim(this.framing);
@@ -186,7 +199,6 @@ export class Stage {
     this.materials.dispose();
     this.palette.dispose();
     this.lampMap.dispose();
-    this.sun.shadow.map?.dispose();
-    this.renderer.dispose();
+    this.sun.dispose();
   }
 }

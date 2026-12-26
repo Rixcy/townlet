@@ -97,9 +97,11 @@ test('busy-day.html moves to another world, and says everything in its details',
   await label(page, 'Old Town', '9 done').waitFor();
   const crowd = await page.locator('.label').count();
   assert.ok(crowd > 14, `${crowd} labels`);
+  const canvas = await page.locator('.townlet canvas').elementHandle();
   for (const world of ['Mesa', 'Circuit']) await page.getByRole('button', { name: world }).click();
   for (const name of ['Night', '2D']) await page.getByRole('button', { name }).click();
   await page.waitForFunction(() => document.querySelector('.townlet').shadowRoot.querySelectorAll('canvas').length === 1);
+  assert.ok(await canvas.evaluate((it) => it.isConnected), 'another world got another canvas');
   assert.ok((await page.locator('.label').count()) > 14, 'places got lost on the way');
   assert.ok((await colours(page)) > 300, 'nothing was drawn');
 

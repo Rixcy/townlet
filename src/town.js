@@ -12,7 +12,7 @@ import { Ledger } from './ledger.js';
 import { clamp, smooth } from './maths.js';
 import { readMessages } from './messages.js';
 import { mergeRules } from './rules.js';
-import { Stage } from './stage.js';
+import { createRenderer, Stage } from './stage.js';
 import { css } from './style.js';
 import { Viewer } from './viewer.js';
 import { cove } from './worlds/cove.js';
@@ -35,7 +35,7 @@ import { cove } from './worlds/cove.js';
  * @property {(place: PlaceInput | null) => void} [onSelect] called when someone picks a place, or lets go of it
  */
 
-/** @typedef {{ canvas: HTMLCanvasElement, stage: Stage, figures: Figures, director: Director }} Scene */
+/** @typedef {{ stage: Stage, figures: Figures, director: Director }} Scene */
 
 /** How long after a start everything that comes in counts as old news, in milliseconds. */
 const CATCH_UP = 1000;
@@ -73,9 +73,12 @@ export class Town {
   #stageBox = make('div', { class: 'stage' });
   #said = make('div', { class: 'said', role: 'status' });
   #sorry = make('p', { class: 'sorry', hidden: true }, 'This browser cannot draw the town, but the details have everything.');
+  /** It stays when the world changes, with every shader that the next one needs as well. @type {ReturnType<typeof createRenderer> | null} */
+  #renderer = null;
   /** @type {Scene | null} what is on the stage, or nothing without WebGL */
   #scene = null;
   /** @type {Set<Scene>} worlds that are fading out */ #leaving = new Set();
+  /** What covers the canvas while a new world gets ready, and the world it shows. @type {{ element: HTMLCanvasElement, scene: Scene } | null} */ #picture = null;
   /** @type {World} */ #world;
   /** @type {Ledger} */ #ledger;
   /** @type {Layout} */ #layout;
@@ -311,7 +314,7 @@ export class Town {
 
   /** How heavy the town is right now, for whoever makes a world. */
   inspect = () => {
-    const { render, memory, programs } = this.#scene?.stage.renderer.info ?? {};
+    const { render, memory, programs } = this.#renderer?.info ?? {};
     return {
       places: this.#ledger.places.size,
       waiting: (this.#scene?.director.changes.length ?? 0) + (this.#scene?.director.clearing.length ?? 0),
@@ -326,6 +329,7 @@ export class Town {
 
   /** Lets time pass at once and draws what is there then, for pictures and tests. @param {number} seconds */
   advance = (seconds) => {
+    this.#reveal();
     const steps = Math.max(1, Math.ceil(seconds / STEP));
     const dt = seconds / steps;
     for (let i = 1; i <= steps; i++) {
@@ -343,6 +347,8 @@ export class Town {
     this.#store();
     for (const scene of [...this.#leaving, this.#scene]) if (scene) this.#close(scene);
     this.#scene = null;
+    this.#renderer?.dispose();
+    this.#renderer?.forceContextLoss();
     this.#frame.remove();
   };
 
@@ -365,18 +371,20 @@ export class Town {
 
   /** Sets the stage for the world there is now. */
   #open() {
-    const old = this.#scene;
-    const canvas = make('canvas', { 'aria-hidden': 'true' });
-    /** @type {Stage} */
-    let stage;
-    try {
-      stage = new Stage(canvas, this.#world);
-    } catch {
-      if (old) this.#close(old);
-      this.#scene = null;
-      this.#sorry.hidden = false;
-      return;
+    if (this.#picture) this.#close(/** @type {Scene} */ (this.#scene)); // Nobody has seen this one yet.
+    else if (this.#scene) this.#leave(this.#scene);
+    else {
+      const canvas = make('canvas', { 'aria-hidden': 'true' });
+      try {
+        this.#renderer = createRenderer(canvas);
+      } catch {
+        this.#sorry.hidden = false;
+        return;
+      }
+      this.#stageBox.prepend(canvas);
+      canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE, easing: 'ease' });
     }
+    const stage = new Stage(/** @type {NonNullable<typeof this.#renderer>} */ (this.#renderer), this.#world);
     const architect = new Architect(this.#world, stage.palette);
     const figures = new Figures(stage);
     for (const index of [0, 1, 2]) figures.learn(`crew ${index}`, architect.draw('worker', { role: 'crew', index }));
@@ -388,18 +396,42 @@ export class Town {
       onLand: () => stage.setReach(Math.max(...this.#layout.land().map(({ x, z }) => Math.hypot(x, z)))),
       onDraw: () => (this.#changed = true),
     });
-    this.#scene = { canvas, stage, figures, director };
-    this.#stageBox.prepend(canvas);
+    const scene = (this.#scene = { stage, figures, director });
     this.#resize();
     stage.setNight(smooth(this.#night));
-    director.rehearse();
+    if (this.#picture) stage.prepare().then(() => this.#scene === scene && this.#reveal());
+    else director.rehearse();
     director.settleAll();
-    if (old) {
-      this.#leaving.add(old);
-      this.#stageBox.insertBefore(old.canvas, canvas);
-    }
-    canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE, easing: 'ease' }).onfinish = () => {
-      if (old && this.#leaving.has(old)) this.#close(old);
+    this.#stir();
+  }
+
+  /** Puts a picture of a world over the canvas, to look at until the next one is ready. @param {Scene} scene */
+  #leave(scene) {
+    const { stage } = scene;
+    const { domElement: canvas } = stage.renderer;
+    const picture = make('canvas', { 'aria-hidden': 'true' });
+    Object.assign(picture, { width: canvas.width, height: canvas.height });
+    picture.style.imageRendering = canvas.style.imageRendering;
+    // A canvas is empty once the browser has shown it.
+    stage.render(this.#now);
+    picture.getContext('2d')?.drawImage(canvas, 0, 0);
+    canvas.after(picture);
+    this.#leaving.add(scene);
+    this.#picture = { element: picture, scene };
+  }
+
+  /**
+   * Lets the picture of the last world make way for the one there is now. That world itself goes
+   * last. By then this one uses the shaders that both of them need, so the renderer keeps those.
+   */
+  #reveal() {
+    if (!this.#picture) return;
+    const { element, scene } = this.#picture;
+    this.#picture = null;
+    this.#scene?.director.rehearse();
+    element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: 'ease', fill: 'forwards' }).onfinish = () => {
+      element.remove();
+      if (this.#leaving.has(scene)) this.#close(scene);
     };
     this.#stir();
   }
@@ -410,8 +442,6 @@ export class Town {
     scene.director.dispose();
     scene.figures.dispose();
     scene.stage.dispose();
-    scene.stage.renderer.forceContextLoss();
-    scene.canvas.remove();
   }
 
   /** @param {number} time */
@@ -456,7 +486,7 @@ export class Town {
     this.#viewer.fit(this.#layout.used, stage.aspect, smooth(this.#above));
     this.#viewer.aside = this.#details.open ? this.#details.element.offsetWidth / Math.max(1, stage.view.width) : 0;
     stage.aim(this.#viewer.tick(dt, this.#now, still));
-    if (!draw || !stage.view.width) return;
+    if (!draw || this.#picture || !stage.view.width) return;
     stage.render(this.#now);
     const { width, height } = stage.view;
     // From above a plot is half as deep again, and its label has that much more room.
@@ -571,7 +601,7 @@ export class Town {
     const sizer = new ResizeObserver(() => {
       this.#resize();
       // A canvas that gets a size is empty, so it is drawn again before the browser shows it.
-      this.#scene?.stage.render(this.#now);
+      if (!this.#picture) this.#scene?.stage.render(this.#now);
     });
     sizer.observe(this.#stageBox);
     this.#cleanUps.add(() => {
@@ -611,7 +641,7 @@ export class Town {
     if (!this.#scene || !clientWidth || !clientHeight) return;
     const pixel = this.#world.look.pixel;
     this.#sharpness = devicePixelRatio;
-    this.#scene.canvas.style.imageRendering = pixel ? 'pixelated' : '';
+    this.#scene.stage.renderer.domElement.style.imageRendering = pixel ? 'pixelated' : '';
     this.#scene.stage.resize(clientWidth, clientHeight, pixel ? 1 / pixel : this.#ratio);
     this.#stir();
   }
