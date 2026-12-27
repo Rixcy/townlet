@@ -1,6 +1,5 @@
 /** Where visitors say what they track, pick a world and leave with a prompt. What the prompt says is what they see. */
 
-import { tweak } from '../src/color.js';
 import { createTown } from '../src/town.js';
 import { defineWorld } from '../src/world.js';
 import { $, coloured, copy } from './code.js';
@@ -10,13 +9,24 @@ import { worlds } from './worlds.js';
 /** @typedef {import('../src/world.js').WorldInput} WorldInput */
 
 const five = ['ground', 'water', 'wall', 'roof', 'accent'];
-/** Fives that go together, and how far around the colour wheel a shuffle may turn them. Dark ones stay clear of mud. @type {[number, ...string[]][]} */
+/** Fives that go together, in the order above. Each is used as it is: turning the hues makes mud of the water. */
 const mixes = [
-  [360, '#ffd1e3', '#8fd8ff', '#fff6ec', '#ff6fa3', '#7ccfff'],
-  [360, '#93c45c', '#2f8fb4', '#fbf1dc', '#e2694a', '#ffc93c'],
-  [360, '#e9b872', '#3c7f8c', '#fff1da', '#8f4fa8', '#f0563c'],
-  [80, '#7a68b8', '#3a3480', '#d9d0f7', '#ff5fae', '#4fe3e0'],
-  [360, '#d8d3ee', '#4d5fc0', '#ffffff', '#ff8a4c', '#ffd23f'],
+  ['#a9c77b', '#2a9db0', '#fff3e0', '#e2654a', '#f6b93b'],
+  ['#8fae8b', '#35607a', '#f4efe6', '#b5483a', '#e9b44c'],
+  ['#f6cfd6', '#7fb9c9', '#fffaf5', '#c9546f', '#f2a65a'],
+  ['#b9a7dc', '#4f6fae', '#fbf5ea', '#6b4c9a', '#f4c95d'],
+  ['#e8b98a', '#2f7f86', '#fff0dc', '#b5493b', '#5b3f73'],
+  ['#d9a441', '#3f6f7d', '#fbeed5', '#a63d2f', '#5f7a3c'],
+  ['#bfe3cf', '#5fb3c8', '#fffaf0', '#f08a7b', '#f7c65b'],
+  ['#3d4a73', '#1b2344', '#dfe3f5', '#f2a65a', '#7fd1c7'],
+  ['#5f8a5b', '#1f5560', '#f1e8d3', '#c98a3a', '#d9573f'],
+  ['#ffd9bf', '#6fb7b2', '#fffaf3', '#e8735a', '#3f6c86'],
+  ['#5b4596', '#261b52', '#d9cdf5', '#ff6fae', '#56dbe0'],
+  ['#d3dc7a', '#2f9c95', '#fffbe8', '#f28c28', '#c8452f'],
+  ['#e3edf4', '#5b93bd', '#fffdf8', '#34547a', '#ef7f5f'],
+  ['#b3b073', '#47808a', '#f9ecd7', '#c65d3b', '#7d3c4a'],
+  ['#e6c3d8', '#55548f', '#fff5f2', '#8e3b6f', '#f0a35e'],
+  ['#f0d9a8', '#3fb0c0', '#fffaf0', '#2f6690', '#f26a5b'],
 ];
 /** Colours that a world may have chosen to go with one of the five. When that one changes, Townlet makes them again. @type {Record<string, string[]>} */
 const follows = { ground: ['soil', 'sand', 'leaf'], water: ['shallow', 'deep', 'foam', 'haze'], wall: ['beam'], roof: [], accent: ['flower'] };
@@ -149,12 +159,12 @@ export function maker(form) {
   });
   form.addEventListener('submit', (event) => event.preventDefault());
 
-  let last = 0;
+  /** The mixes in an order of their own for every visit. Going round it shows them all before one comes back. */
+  const order = mixes.map((colors) => ({ colors, at: Math.random() })).sort((a, b) => a.at - b.at);
+  let turn = 0;
   $('.pots button', form).addEventListener('click', () => {
-    last = (last + 1 + Math.floor(Math.random() * (mixes.length - 1))) % mixes.length;
-    const [swing, ...colors] = mixes[last];
-    const hue = (Math.random() - 0.5) * swing;
-    mixed = Object.fromEntries(five.map((color, i) => [color, tweak(colors[i], { hue })]));
+    const { colors } = order[turn++ % order.length];
+    mixed = Object.fromEntries(five.map((color, i) => [color, colors[i]]));
     repaint();
     update();
   });
