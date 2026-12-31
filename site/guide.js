@@ -1,7 +1,6 @@
 /** How to set it up: a real town that does what the code beside it says. */
 
 import { readMessages } from '../src/messages.js';
-import { simulate } from '../src/simulator.js';
 import { createTown } from '../src/town.js';
 import { colour, copy, written } from './code.js';
 import { hour, onHour } from './theme.js';
@@ -38,16 +37,13 @@ export function guide(section) {
   /** @type {ReturnType<typeof createTown> | undefined} */
   let town;
   onHour((mode) => town?.setMode(mode));
-  /** @type {(() => void) | undefined} */
-  let stop;
   let step = '';
   const go = (/** @type {string} */ next) => {
     if (next === step) return;
+    if (step === 'connect') town?.startOver();
     step = next;
-    stop?.();
-    stop = undefined;
     town ??= createTown('#town', { mode: hour() });
-    if (step === 'connect') stop = simulate(town, { size: 9, speed: 1.4 });
+    if (step === 'connect') town.simulate();
     else town.set(step === 'page' ? [] : people);
   };
   // The step just below the middle of the screen is the one that runs.

@@ -1,48 +1,135 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>A busy day in Townlet</title>
+<link rel="icon" href="data:," />
 <style>
-  body { margin: 0; }
-  #town { height: 100vh; }
-  nav { position: fixed; z-index: 1; top: 12px; left: 12px; display: flex; gap: 6px; font: 500 14px system-ui, sans-serif; }
-  button { padding: 7px 13px; border: 0; border-radius: 9px; background: rgb(12 26 36 / 0.78); color: #fff; font: inherit; cursor: pointer; }
-  button[aria-pressed='true'] { background: #fff; color: #10202b; }
-  button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto minmax(320px, 1fr); background: #0e2631; color: #fff; font: 500 14px system-ui, sans-serif; }
+  nav, nav div, footer { display: flex; align-items: center; gap: 4px; }
+  nav { flex-wrap: wrap; justify-content: space-between; padding: 9px 14px; gap: 8px; }
+  nav div { flex-wrap: wrap; }
+  button { padding: 9px 12px; border: 0; border-radius: 7px; background: transparent; color: #d4e6ea; font: inherit; cursor: pointer; }
+  button:hover { background: #ffffff22; color: #fff; }
+  button[aria-pressed='true'], button[type=submit] { background: #f3faf8; color: #10202b; }
+  [data-preset][aria-pressed='true'] { background: #91e7c5; }
+  #save { border: 1px solid #ffffff45; }
+  :focus-visible { outline: 2px solid #ffc965; outline-offset: 1px; }
+  dialog { background: #133341; color: white; border: 1px solid #ffffff38; padding: 22px; width: min(400px, 94vw); border-radius: 16px; }
+  dialog::backdrop { background: #071a2599; }
+  h2 { font-size: 20px; margin: 0; }
+  form { display: grid; gap: 14px; }
+  form div { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  input { display: block; margin-top: 5px; width: 100%; padding: 9px; background: #0a212b; color: white; border: 1px solid #ffffff40; border-radius: 6px; font: 400 16px system-ui, sans-serif; }
+  input::placeholder { color: #a5bcc5; }
+  footer { justify-content: end; gap: 10px; }
+  @media (max-width: 830px) {
+    nav { justify-content: center; padding: 6px; gap: 4px 10px; font-size: 13px; }
+    nav div { justify-content: center; }
+    button { padding: 9px clamp(5px, 1.9vw, 10px); }
+  }
 </style>
 
-<nav aria-label="World">
-  <button data-world="cove">Cove</button>
-  <button data-world="mesa">Mesa</button>
-  <button data-world="circuit">Circuit</button>
-  <button id="night">Night</button>
-  <button id="flat">2D</button>
+<nav aria-label="Simulation">
+  <div role="group" aria-label="Activity">
+    <button data-preset="quiet">Quiet</button>
+    <button data-preset="normal">Normal</button>
+    <button data-preset="busy">Busy</button>
+    <button id="settings" aria-haspopup="dialog">Settings</button>
+    <button id="save">Save JSON</button>
+  </div>
+  <div role="group" aria-label="World">
+    <button data-world="cove">Cove</button>
+    <button data-world="mesa">Mesa</button>
+    <button data-world="circuit">Circuit</button>
+    <button id="night">Night</button>
+    <button id="flat">2D</button>
+  </div>
 </nav>
 <div id="town"></div>
+<dialog aria-labelledby="heading">
+  <form>
+    <h2 id="heading">Simulation settings</h2>
+    <div>
+      <label>Places<input name="size" type="number" min="1" max="1000" placeholder="Auto" /></label>
+      <label>Speed (×)<input name="speed" type="number" min="0.01" step="any" placeholder="Auto" /></label>
+    </div>
+    <label>Seed<input name="seed" placeholder="monday" /></label>
+    <label>Place names, comma separated<input name="names" placeholder="Checkout, Login, Search" /></label>
+    <label>Crew, comma separated<input name="crew" placeholder="Ada, Lin, Max" /></label>
+    <footer><button type="button" id="cancel">Cancel</button><button type="submit">Restart simulation</button></footer>
+  </form>
+</dialog>
 
 <script src="../dist/townlet.js"></script>
 <script>
   // Open it as busy-day.html?world=mesa&mode=night&view=2d&size=30 to start somewhere else.
   const query = new URLSearchParams(location.search);
-  let world = query.get('world') ?? 'cove';
+  let world = ['cove', 'mesa', 'circuit'].includes(query.get('world')) ? query.get('world') : 'cove';
   let mode = query.get('mode') ?? 'day';
   let view = query.get('view') ?? '3d';
+  let preset = ['quiet', 'busy'].includes(query.get('preset')) ? query.get('preset') : 'normal';
+  const size = Number(query.get('size'));
+  const speed = Number(query.get('speed'));
+  const options = {
+    size: Number.isInteger(size) && size > 0 && size <= 1000 ? size : undefined,
+    speed: Number.isFinite(speed) && speed >= 0.01 ? speed : undefined,
+    seed: query.get('seed') ?? undefined,
+  };
 
   const town = Townlet.createTown('#town', { world: Townlet[world], mode, view });
-  Townlet.simulate(town, { size: Number(query.get('size') ?? 12), speed: Number(query.get('speed') ?? 1) });
+  const start = () => town.simulate({ preset, ...options });
+  start();
 
   const show = () => {
+    for (const button of document.querySelectorAll('[data-preset]')) button.setAttribute('aria-pressed', button.dataset.preset === preset);
     for (const button of document.querySelectorAll('[data-world]')) button.setAttribute('aria-pressed', button.dataset.world === world);
     document.querySelector('#night').setAttribute('aria-pressed', mode === 'night');
     document.querySelector('#flat').setAttribute('aria-pressed', view === '2d');
   };
   document.querySelector('nav').addEventListener('click', ({ target }) => {
+    if (target.dataset.preset) {
+      preset = target.dataset.preset;
+      options.size = options.speed = undefined;
+      start();
+    }
     if (target.dataset.world) town.setWorld(Townlet[(world = target.dataset.world)]);
     if (target.id === 'night') town.setMode((mode = mode === 'night' ? 'day' : 'night'));
     if (target.id === 'flat') town.setView((view = view === '2d' ? '3d' : '2d'));
     show();
   });
   show();
+
+  const dialog = document.querySelector('dialog');
+  const form = document.querySelector('form');
+  document.querySelector('#settings').onclick = () => {
+    for (const field of form.querySelectorAll('input')) {
+      const value = options[field.name];
+      field.value = Array.isArray(value) ? value.join(', ') : value ?? '';
+    }
+    dialog.showModal();
+  };
+  document.querySelector('#cancel').onclick = () => dialog.close();
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const values = new FormData(form);
+    for (const key of ['size', 'speed']) options[key] = Number(values.get(key)) || undefined;
+    options.seed = values.get('seed').trim() || undefined;
+    for (const key of ['names', 'crew']) {
+      const list = values.get(key).split(',').map((word) => word.trim()).filter(Boolean);
+      options[key] = list.length ? list : undefined;
+    }
+    start();
+    dialog.close();
+  };
+  document.querySelector('#save').onclick = () => {
+    const file = new Blob([JSON.stringify(town.snapshot(), null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = 'townlet.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
 </script>
 </html>

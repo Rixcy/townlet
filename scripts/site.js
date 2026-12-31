@@ -22,6 +22,7 @@ const site = await context({
 // Keep the examples exactly as they run from the checkout, including their relative script tags.
 const examples = await context({
   entryPoints: [
+    'examples/busy-day.html',
     'dist/townlet.js', 'dist/townlet.js.map', 'examples/pins.js', 'examples/beat-bay/*', 'examples/star-post/*',
     'examples/token-keys/*', 'examples/token-keys/dist/encoder.js',
     'examples/diagram.js', 'examples/inter.woff2', 'examples/inter-OFL.txt',

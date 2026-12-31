@@ -33,7 +33,7 @@ import { wordsFor } from './rules.js';
  * @property {number[]} history
  */
 
-/** @typedef {{ text: string, place?: string, color: string, at: number }} News */
+/** @typedef {{ text: string, place?: string, source?: string, state?: string, color: string, at: number }} News */
 /** @typedef {{ id: string, name: string }} Keepsake */
 
 const RESTING = new Set(['resting', 'idle', 'done', 'asleep', 'finished', 'stopped']);
@@ -65,6 +65,20 @@ export class Ledger {
     this.done = 0;
   }
 
+  /** A copy in the same form as the data that came in. @returns {import('./messages.js').TownMessage} */
+  snapshot() {
+    return {
+      type: 'town',
+      places: [...this.places.values()].map(({ rule, level, since, crew, facts, ...place }) => ({
+        ...place, crew: crew.map(({ awake, ...member }) => member), facts: Object.fromEntries(facts),
+      })),
+      stats: [...this.stats.values()].map(({ value, history, ...stat }) => ({
+        ...stat, value: Array.isArray(value) ? Object.fromEntries(value) : value, history: [...history],
+      })),
+      news: [...this.news].reverse().map(({ text, source, state }) => ({ type: 'news', text, place: source, state })),
+    };
+  }
+
   /**
    * Takes in checked messages.
    * @param {Known[]} messages
@@ -82,7 +96,7 @@ export class Ledger {
       } else if (message.type === 'place') this.#place(message, changed, old);
       else if (message.type === 'gone') this.#gone(message, changed);
       else if (message.type === 'stat') this.#stat(message);
-      else if (message.type === 'news') this.#tell(message.text, message.place, message.state && this.ruleFor(message.state).color);
+      else if (message.type === 'news') this.#tell(message.text, message.place, message.state);
     }
     return changed;
   }
@@ -112,7 +126,7 @@ export class Ledger {
     this.places.set(place.id, place);
 
     if (before?.state !== state) {
-      if (!old) this.#tell(rule.label.toLowerCase(), place.id, rule.color);
+      if (!old) this.#tell(rule.label.toLowerCase(), place.id, state);
       if (rule.keeps) this.#keep(place);
     }
     if (!before || lookOf(before) !== lookOf(place)) changed.add(place.id);
@@ -146,9 +160,11 @@ export class Ledger {
     this.keepsakes = [{ id, name }, ...this.keepsakes].slice(0, KEEPSAKES);
   }
 
-  /** @param {string} text @param {string} [place] @param {string} [color] */
-  #tell(text, place, color = 'muted') {
-    this.news = [{ text, place: place && (this.places.get(place)?.name ?? place), color, at: this.clock() }, ...this.news].slice(0, NEWS);
+  /** @param {string} text @param {string} [source] @param {string} [state] */
+  #tell(text, source, state) {
+    const color = state ? this.ruleFor(state).color : 'muted';
+    const place = source && (this.places.get(source)?.name ?? source);
+    this.news = [{ text, place, source, state, color, at: this.clock() }, ...this.news].slice(0, NEWS);
   }
 }
 

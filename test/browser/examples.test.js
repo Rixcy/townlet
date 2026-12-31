@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import test, { after, before } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -115,6 +115,36 @@ test('busy-day.html moves to another world, and says everything in its details',
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.details').isVisible(), false);
   assert.equal(await page.evaluate(() => document.activeElement.shadowRoot.activeElement.textContent), 'Details');
+  assert.deepEqual(complaints, []);
+});
+
+test('a simulation pauses, steps a whole turn and exports a reusable town', async (t) => {
+  const { page, complaints } = await visit(t, example('busy-day.html?preset=quiet'), { reducedMotion: 'reduce', viewport: { width: 500, height: 600 } });
+  const click = (name) => page.getByRole('button', { name, exact: true }).click();
+  const snapshot = () => page.evaluate(() => JSON.stringify(town.snapshot()));
+  await click('Pause');
+  await click('Busy');
+  const initial = await snapshot();
+  assert.ok(JSON.parse(initial).places.length > 12);
+  await click('Step');
+  const stepped = await snapshot();
+  assert.notEqual(stepped, initial);
+  await click('Busy');
+  assert.equal(await snapshot(), initial);
+  await click('Step');
+  assert.equal(await snapshot(), stepped);
+  const download = page.waitForEvent('download');
+  await click('Save JSON');
+  const json = await readFile(await (await download).path(), 'utf8');
+  assert.deepEqual(JSON.parse(json), JSON.parse(stepped));
+  await click('Resume');
+  await page.waitForFunction((before) => JSON.stringify(town.snapshot()) !== before, stepped);
+  await page.evaluate((data) => {
+    town.startOver();
+    town.apply(data);
+  }, json);
+  assert.equal(await page.getByRole('button', { name: 'Step', exact: true }).count(), 0);
+  assert.deepEqual(JSON.parse(await snapshot()), JSON.parse(stepped));
   assert.deepEqual(complaints, []);
 });
 

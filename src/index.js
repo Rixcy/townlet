@@ -3,6 +3,7 @@
 /**
  * @typedef {import('./town.js').Town} Town
  * @typedef {import('./town.js').TownOptions} TownOptions
+ * @typedef {import('./simulator.js').SimulationOptions} SimulationOptions
  * @typedef {import('./messages.js').Message} Message
  * @typedef {import('./messages.js').PlaceInput} Place
  * @typedef {import('./messages.js').CrewMember} CrewMember

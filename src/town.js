@@ -13,6 +13,7 @@ import { Ledger } from './ledger.js';
 import { clamp, smooth } from './maths.js';
 import { readMessages } from './messages.js';
 import { mergeRules } from './rules.js';
+import { createSimulation } from './simulator.js';
 import { createRenderer, Stage } from './stage.js';
 import { css } from './style.js';
 import { Viewer } from './viewer.js';
@@ -83,12 +84,17 @@ export class Town {
   /** @type {Ledger} */ #ledger;
   /** @type {Layout} */ #layout;
   /** @type {Set<() => void>} */ #cleanUps = new Set();
+  /** @type {Set<() => void>} */ #feeds = new Set();
+  /** @type {ReturnType<typeof createSimulation> | null} */ #simulation = null;
+  /** The sample data stays on screen after the clock stops. Never save it as a real town. */
+  #sample = false;
   #viewer = new Viewer();
   /** @type {Labels} */ #labels;
   /** @type {Board} */ #board;
   /** @type {Details} */ #details;
   /** @type {HTMLButtonElement} */ #more;
   /** @type {HTMLButtonElement} */ #hold;
+  #next = make('button', { type: 'button', hidden: true, title: 'Pause and show the next simulation update' }, 'Step');
   /** What has a label right now. @type {Set<string>} */ #named = new Set();
   #warned = new Set();
 
@@ -146,7 +152,8 @@ export class Town {
     this.#more.addEventListener('click', () => this.details(!this.#details.open));
     this.#hold = make('button', { type: 'button' });
     this.#hold.addEventListener('click', () => (this.#paused ? this.resume() : this.pause()));
-    this.#board = new Board(this.#ledger, (color) => this.#css(color), [this.#hold, this.#more]);
+    this.#next.addEventListener('click', this.stepSimulation);
+    this.#board = new Board(this.#ledger, (color) => this.#css(color), [this.#hold, this.#next, this.#more]);
 
     this.#stageBox.append(this.#sorry, this.#labels.element, this.#details.element);
     root.append(this.#stageBox, this.#said);
@@ -202,6 +209,42 @@ export class Town {
     this.#save();
   };
 
+  /** A fresh JSON message with the current places, board numbers and recent news. */
+  snapshot = () => this.#ledger.snapshot();
+
+  /**
+   * Starts a fresh day with sample data. Try `town.simulate()` or `town.simulate('busy')`.
+   * @param {import('./simulator.js').SimulationOptions} [options]
+   * @returns {() => void} stops this run, leaving its last update on screen
+   */
+  simulate = (options = {}) => {
+    if (this.#feeds.size) throw new Error('Townlet: disconnect live feeds before simulating.');
+    const run = createSimulation(options, this.apply);
+    if (this.#saving) this.#store();
+    this.startOver();
+    this.#sample = true;
+    this.#simulation = run;
+    this.#next.hidden = false;
+    run.step();
+    if (!this.#paused) run.resume();
+    return () => {
+      if (this.#simulation === run) this.#stopSimulation();
+    };
+  };
+
+  /** Pauses on the next complete update. Does nothing without a simulation. */
+  stepSimulation = () => {
+    if (!this.#simulation) return;
+    if (!this.#paused) this.pause();
+    this.#simulation.step();
+  };
+
+  #stopSimulation() {
+    this.#simulation?.pause();
+    this.#simulation = null;
+    this.#next.hidden = true;
+  }
+
   /**
    * Empties the town for something else to show, under another title and with rules of its own. It
    * keeps its world and everything the graphics card has, so this is much quicker than a new town.
@@ -209,6 +252,8 @@ export class Town {
    * @param {Pick<TownOptions, 'title' | 'rules'>} [options]
    */
   startOver = ({ title = this.#options.title, rules = this.#options.rules } = {}) => {
+    this.#stopSimulation();
+    this.#sample = false;
     this.#options = { ...this.#options, title, rules };
     this.#ledger.clear(mergeRules(this.#world.rules, rules));
     this.#details.update();
@@ -233,16 +278,16 @@ export class Town {
    * @returns {() => void} stops listening
    */
   connect = (url, { headers } = {}) => {
+    if (this.#sample) this.startOver();
     const stop = listen(url, {
       headers,
       onMessage: this.apply,
       // Whatever was missed while the line was down has already happened.
       onOpen: () => (this.#quietUntil = performance.now() + CATCH_UP),
     });
-    this.#cleanUps.add(stop);
+    this.#feeds.add(stop);
     return () => {
-      this.#cleanUps.delete(stop);
-      stop();
+      if (this.#feeds.delete(stop)) stop();
     };
   };
 
@@ -301,14 +346,16 @@ export class Town {
     this.#stir();
   };
 
-  /** Holds everything still. New messages still show, without a scene. */
+  /** Holds the picture and simulation still. Live messages still show, without a scene. */
   pause = () => {
     this.#paused = true;
+    this.#simulation?.pause();
     this.#calm();
   };
 
   resume = () => {
     this.#paused = false;
+    this.#simulation?.resume();
     this.#calm();
   };
 
@@ -342,6 +389,9 @@ export class Town {
   /** Takes the town away and gives back everything it used. */
   destroy = () => {
     cancelAnimationFrame(this.#request);
+    this.#stopSimulation();
+    for (const stop of this.#feeds) stop();
+    this.#feeds.clear();
     for (const cleanUp of this.#cleanUps) cleanUp();
     this.#cleanUps.clear();
     this.#store();
@@ -690,7 +740,7 @@ export class Town {
   #store() {
     clearTimeout(this.#saving);
     this.#saving = undefined;
-    if (!this.#options.remember) return;
+    if (this.#sample || !this.#options.remember) return;
     try {
       const { keepsakes, done } = this.#ledger;
       localStorage.setItem(`townlet:${this.#options.remember}`, JSON.stringify({ plots: this.#layout.save(), keepsakes, done }));

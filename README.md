@@ -57,6 +57,39 @@ Put `townlet.js` next to your page, and give the town an element to live in:
 
 That is all of it. If you use a bundler, `npm install github:rixcy/townlet` and `import { createTown } from 'townlet'` do the same.
 
+## Try it without a feed
+
+Use this instead of `town.set(...)` to start a day at a software team. The town fills straight away, then work arrives, changes hands and ships. No server or fixtures needed.
+
+```js
+const stop = town.simulate();
+```
+
+Try `town.simulate('quiet')` for about 4 places at half speed, or `town.simulate('busy')` for about 24 at triple speed. The default, `'normal'`, aims for 12. Each call starts a fresh day. [Open the example](examples/busy-day.html) after building to switch presets, change the settings and save JSON.
+
+```js
+town.simulate({
+  preset: 'busy',
+  names: ['Checkout', 'Login', 'Search', 'Reports'],
+  crew: ['Kit', 'Noor'],  // [] for no crew
+  size: 3,                // leave out to fit the names, up to the preset's size
+  speed: 2,               // twice normal speed, whatever the preset
+  seed: 'friday',         // repeat the same sequence of changes
+});
+```
+
+Use **Pause**, **Step** and **Resume** on the board, or call `town.pause()`, `town.stepSimulation()` and `town.resume()`. Step pauses on the next complete update. `stop()` ends just the run that returned it and leaves the town in view. `town.startOver()` clears it too. Connecting a live feed clears the sample first. If a feed is already running, call the stop function from `town.connect()` before simulating.
+
+For a test fixture, `town.snapshot()` gives you a copy of the current places, stats with history and recent news as one ordinary `town` message. It works with real feeds too. It leaves out the camera, the clock and places that already left.
+
+```js
+const json = JSON.stringify(town.snapshot());
+town.startOver();
+town.apply(json);
+```
+
+`Townlet.simulate(town, options)` works too. For a server or a test that controls its own clock, `Townlet.busyDay(options)` yields `{ wait, message }` pairs. Wait that many seconds before sending each message.
+
 ## Have your agent build it
 
 Copy this, change what is in brackets and give it to your coding agent:
@@ -260,7 +293,7 @@ town.destroy();
 | Example | |
 | --- | --- |
 | [`script-tag.html`](examples/script-tag.html) | The smallest page |
-| [`busy-day.html`](examples/busy-day.html) | A made-up busy day, in all three worlds, in 3D and in 2D |
+| [`busy-day.html`](examples/busy-day.html) | Simulate a quiet or busy day, step through it and save the data as JSON |
 | [`my-world.html`](examples/my-world.html) | A world of your own to start from |
 | [Footprint](examples/footprint/) | Explore a local folder by file size. The map shows the 144 largest files. The list includes them all. |
 | [Overtone](examples/overtone/) | Play “Split Light”, a loop generated for Overtone with ElevenLabs, or open an audio file up to 50 MB. Drag across the spectrum to hear a frequency band. |

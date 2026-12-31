@@ -4,7 +4,7 @@ import { messageReader } from '../src/feed.js';
 import { Ledger } from '../src/ledger.js';
 import { readMessages } from '../src/messages.js';
 import { mergeRules } from '../src/rules.js';
-import { busyDay } from '../src/simulator.js';
+import { busyDay, simulate } from '../src/simulator.js';
 
 const ledgerWith = (...inputs) => {
   const ledger = new Ledger(mergeRules(), () => 1000);
@@ -119,6 +119,69 @@ test('a stream is cut into messages wherever it breaks', () => {
     for (let at = 0; at < stream.length; at += size) parts.push(...read(stream.slice(at, at + size)));
     assert.deepEqual(textsOf(parts), expected, `cut every ${size} characters`);
   }
+});
+
+test('presets change the crowd and pace, and a stopped stream stays stopped', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const [quiet, normal, busy] = ['quiet', undefined, 'busy'].map((preset) => {
+    const heard = [];
+    const stop = simulate({ apply: (message) => heard.push(message) }, preset);
+    const { places } = heard.find(({ type }) => type === 'town');
+    heard.length = 0;
+    return { stop, places, heard };
+  });
+  assert.ok(quiet.places.length < normal.places.length && normal.places.length < busy.places.length);
+  t.mock.timers.tick(1200);
+  assert.ok(busy.heard.length);
+  assert.equal(normal.heard.length + quiet.heard.length, 0);
+  busy.stop();
+  busy.heard.length = 0;
+  t.mock.timers.tick(6000);
+  assert.ok(quiet.heard.length && normal.heard.length);
+  assert.equal(busy.heard.length, 0);
+});
+
+test('a custom day uses just the supplied names and crew and speed only changes the wait', () => {
+  const options = { preset: 'busy', names: ['Web', 'API', 'Docs'], crew: ['Kit'], seed: 'friday' };
+  const fast = busyDay(options);
+  const slow = busyDay({ ...options, speed: 1 });
+  for (let i = 0; i < 500; i++) {
+    const { wait, message } = fast.next().value;
+    const other = slow.next().value;
+    assert.deepEqual(message, other.message);
+    assert.equal(wait, other.wait / 3);
+    if (message.type === 'town') assert.equal(message.places.length, 3);
+    for (const place of message.places ?? (message.type === 'place' ? [message] : [])) {
+      assert.ok(options.names.includes(place.name));
+      assert.deepEqual(place.crew.map(({ name }) => name), ['Kit']);
+    }
+  }
+  for (const invalid of ['typo', { names: [] }, { size: Infinity }, { speed: 0 }]) {
+    assert.throws(() => busyDay(invalid).next(), /Townlet/);
+  }
+});
+
+test('a snapshot round-trips as JSON and editing it leaves the town alone', () => {
+  const ledger = ledgerWith(
+    { type: 'place', id: 'a', name: 'Shop', crew: [{ name: 'Lin', state: 'resting' }], facts: { Team: 'Web' } },
+    { type: 'place', id: 'a', progress: 0.6 },
+    { type: 'stat', id: 'teams', value: { Web: 3, Data: 2 } },
+    { type: 'stat', id: 'cost', value: 5, format: 'USD', history: [2, 5] },
+    { type: 'news', text: 'Ready to go', state: 'ready', place: 'a' },
+  );
+  const copy = ledger.snapshot();
+  const { messages, problems } = readMessages(JSON.stringify(copy));
+  assert.deepEqual(problems, []);
+  const restored = ledgerWith();
+  restored.apply(messages, true);
+  assert.deepEqual(restored.snapshot(), copy);
+  assert.deepEqual(copy.stats[0].value, { Web: 3, Data: 2 });
+  assert.deepEqual(copy.news.map(({ text }) => text), ['working', 'Ready to go']);
+  assert.equal(copy.news[1].place, 'a');
+  copy.places[0].crew[0].name = 'Ada';
+  copy.places[0].facts.Team = 'Sales';
+  copy.stats[1].history.push(9);
+  assert.deepEqual(ledger.snapshot(), restored.snapshot());
 });
 
 test('a made-up day is the same every time and makes sense from start to end', () => {
