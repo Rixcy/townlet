@@ -105,8 +105,9 @@ test('a change says which places look different, and nothing else', () => {
   const ledger = ledgerWith({ type: 'place', id: 'a', state: 'working', crew: ['Ada'] });
   const changes = (message) => [...ledger.apply(readMessages(message).messages)];
   assert.deepEqual(changes({ type: 'place', id: 'a', note: 'Something else' }), []);
-  assert.deepEqual(changes({ type: 'place', id: 'a', crew: ['Ada', 'Lin'] }), ['a']);
+  assert.deepEqual(changes({ type: 'place', id: 'a', crew: ['Ada', 'Lin'] }), [['a', 'working']]);
   assert.deepEqual(changes({ type: 'gone', id: 'nobody' }), []);
+  assert.deepEqual(changes({ type: 'gone', id: 'a', state: 'done' }), [['a', 'done']]);
 });
 
 test('a stream is cut into messages wherever it breaks', () => {

@@ -365,11 +365,10 @@ test('Footprint follows a file from the size ranking to its folder and back', as
   assert.deepEqual(complaints, []);
 });
 
-test('Overtone measures both channels before and after listening to a frequency band', async (t) => {
-  const { page, complaints } = await visit(t, example('overtone/index.html'));
+function tone(seconds) {
   // A4, then A5, at one quarter of full scale. Adding the two channels would give silence.
   const rate = 44100;
-  const wav = Buffer.alloc(44 + 3 * rate * 4);
+  const wav = Buffer.alloc(44 + seconds * rate * 4);
   wav.write('RIFF');
   wav.writeUInt32LE(wav.length - 8, 4);
   wav.write('WAVEfmt ', 8);
@@ -382,13 +381,61 @@ test('Overtone measures both channels before and after listening to a frequency 
   wav.writeUInt16LE(16, 34);
   wav.write('data', 36);
   wav.writeUInt32LE(wav.length - 44, 40);
-  for (let i = 0; i < 3 * rate; i++) {
+  for (let i = 0; i < seconds * rate; i++) {
     const sample = Math.round(8192 * Math.sin(2 * Math.PI * (i < rate ? 440 : 880) * i / rate));
     wav.writeInt16LE(sample, 44 + i * 4);
     wav.writeInt16LE(-sample, 46 + i * 4);
   }
+  return wav;
+}
+
+test('live changes sound once after a gesture, even with the town off screen and still', async (t) => {
+  const { page, complaints } = await visit(t, 'about:blank', { reducedMotion: 'reduce' });
+  // Navigate to a fresh document: injecting a script with Playwright counts as user activation.
+  await page.route('https://town.test/', (route) => route.fulfill({
+    contentType: 'text/html', body: '<!doctype html><button>Start</button><div id="town" style="margin-top:200vh"></div><script src="townlet.js"></script>',
+  }));
+  await page.route('https://town.test/townlet.js', (route) => route.fulfill({ path: 'dist/townlet.js' }));
+  const clip = (seconds) => `data:audio/wav;base64,${tone(seconds).toString('base64')}`;
+  const sounds = { waiting: clip(0.1), failed: clip(0.2), done: clip(0.3), down: clip(0.4) };
+  // Identify the clips by their decoded lengths as the browser starts playing them.
+  await page.addInitScript((sounds) => {
+    window.heard = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function () {
+      start.call(this);
+      heard.push(Math.round(this.buffer.duration * 1000));
+    };
+    addEventListener('DOMContentLoaded', () => { window.town = Townlet.createTown('#town', { sounds }); });
+    window.change = (state, id = 'api') => town.apply({ type: 'place', id, state });
+  }, sounds);
+  await page.goto('https://town.test/');
+  await page.waitForTimeout(1100); // past the catch-up window
+  await page.evaluate(() => change('failed'));
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.evaluate(() => {
+    town.set([{ id: 'api', state: 'waiting' }]); // first snapshot
+    change('waiting', 'login');
+    change('working', 'login'); // answered before the clip could play
+    change('waiting');
+    town.apply({ type: 'place', id: 'api', progress: 0.6 });
+    change('failed');
+  });
+  await page.waitForFunction(() => heard.includes(200));
+  await page.evaluate(() => town.set([{ id: 'db', state: 'failed' }, { id: 'api', state: 'waiting' }]));
+  await page.waitForFunction(() => heard.includes(100));
+  await page.evaluate(() => change('down', 'db'));
+  await page.waitForFunction(() => heard.includes(400));
+  await page.evaluate(() => town.apply({ type: 'gone', id: 'api', state: 'done' }));
+  await page.waitForFunction(() => heard.includes(300));
+  assert.deepEqual(await page.evaluate(() => heard), [200, 100, 400, 300]);
+  assert.deepEqual(complaints, []);
+});
+
+test('Overtone measures both channels before and after listening to a frequency band', async (t) => {
+  const { page, complaints } = await visit(t, example('overtone/index.html'));
   await page.getByRole('button', { name: 'Spectrum', exact: true }).click();
-  await page.locator('#picker').setInputFiles({ name: 'octave.wav', mimeType: 'audio/wav', buffer: wav });
+  await page.locator('#picker').setInputFiles({ name: 'octave.wav', mimeType: 'audio/wav', buffer: tone(3) });
   await page.getByText('octave.wav').waitFor();
   const pitch = async () => Number(await page.locator('#hz').textContent());
   assert.ok(Math.abs(await pitch() - 440) < 0.2);

@@ -14,6 +14,7 @@ import { clamp, smooth } from './maths.js';
 import { readMessages } from './messages.js';
 import { mergeRules } from './rules.js';
 import { createSimulation } from './simulator.js';
+import { Sounds } from './sounds.js';
 import { createRenderer, Stage } from './stage.js';
 import { css } from './style.js';
 import { Viewer } from './viewer.js';
@@ -29,6 +30,7 @@ import { cove } from './worlds/cove.js';
  * @property {'day' | 'night' | 'auto' | 'clock'} [mode] 'auto' follows the system's light or dark setting, 'clock' the time of day
  * @property {'3d' | '2d'} [view] '2d' shows the town as a flat map, seen from straight above; '3d' when you leave it out
  * @property {Record<string, import('./rules.js').RuleInput>} [rules] your own states, or other words for the ones there are
+ * @property {Record<string, string>} [sounds] audio file URLs by state, for example `{ waiting: '/bell.mp3' }`
  * @property {string} [title] the name under the middle of town
  * @property {boolean} [board] false leaves out the numbers under the town
  * @property {'auto' | 'full' | 'still'} [motion] 'auto' follows the system's reduced motion setting
@@ -82,6 +84,7 @@ export class Town {
   /** The world that is still in view while the next one gets ready. @type {Scene | null} */ #leaving = null;
   /** @type {World} */ #world;
   /** @type {Ledger} */ #ledger;
+  /** @type {Sounds | undefined} */ #sounds;
   /** @type {Layout} */ #layout;
   /** @type {Set<() => void>} */ #cleanUps = new Set();
   /** @type {Set<() => void>} */ #feeds = new Set();
@@ -134,6 +137,7 @@ export class Town {
     this.#night = this.#dark ? 1 : 0;
     this.#above = this.#view === '2d' ? 1 : 0;
     this.#ledger = new Ledger(mergeRules(this.#world.rules, options.rules));
+    if (options.sounds && Object.keys(options.sounds).length) this.#sounds = new Sounds(options.sounds);
     this.#layout = new Layout(this.#world.shape);
     this.#remember();
 
@@ -192,15 +196,27 @@ export class Town {
     if (!messages.length) return;
     // The first look at a town shows it as it is. Only what happens after that is worth a scene.
     const whole = messages.some(({ type }) => type === 'all');
-    const settled = this.#still || !this.#seen || performance.now() < this.#quietUntil || (whole && !this.#started);
+    const catchingUp = performance.now() < this.#quietUntil || (whole && !this.#started);
+    const settled = this.#still || !this.#seen || catchingUp;
     if (whole) this.#started = true;
     const before = new Map([...this.#ledger.places].map(([id, place]) => [id, place.state]));
     const changed = this.#ledger.apply(messages, settled);
-    for (const id of changed) {
+    // Even off screen, ring once for the most urgent change that has a sound.
+    let sound;
+    for (const [id, state] of changed) {
       this.#scene?.director.changed(id, settled);
+      if (before.get(id) === state) continue;
+      this.#sounds?.pending.delete(id);
+      if (catchingUp) continue;
       const place = this.#ledger.places.get(id);
-      if (!settled && place && place.rule.urgency >= LOUD && before.get(id) !== place.state) write(this.#said, `${place.name}: ${place.rule.label}`);
+      if (!settled && place && place.rule.urgency >= LOUD) write(this.#said, `${place.name}: ${place.rule.label}`);
+      const url = this.#sounds?.urls.get(state);
+      if (url) {
+        const { urgency } = this.#ledger.ruleFor(state);
+        if (!sound || urgency > sound.urgency) sound = { id, url, urgency };
+      }
     }
+    if (sound) this.#sounds?.play(sound);
     if (settled) this.#viewer.arrive();
     // Settled places have taken their old plots by now. Later ones have to take what is free.
     if (whole || performance.now() > this.#quietUntil) this.#layout.forget();
@@ -253,6 +269,7 @@ export class Town {
    */
   startOver = ({ title = this.#options.title, rules = this.#options.rules } = {}) => {
     this.#stopSimulation();
+    this.#sounds?.pending.clear();
     this.#sample = false;
     this.#options = { ...this.#options, title, rules };
     this.#ledger.clear(mergeRules(this.#world.rules, rules));
@@ -390,6 +407,7 @@ export class Town {
   destroy = () => {
     cancelAnimationFrame(this.#request);
     this.#stopSimulation();
+    this.#sounds?.destroy();
     for (const stop of this.#feeds) stop();
     this.#feeds.clear();
     for (const cleanUp of this.#cleanUps) cleanUp();

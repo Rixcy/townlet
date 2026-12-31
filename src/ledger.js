@@ -83,11 +83,11 @@ export class Ledger {
    * Takes in checked messages.
    * @param {Known[]} messages
    * @param {boolean} [old] this is how things stand, so it is not news
-   * @returns {Set<string>} the places that look different now, or are gone
+   * @returns {Map<string, string>} each changed place and its last state, even when it just left
    */
   apply(messages, old = false) {
-    /** @type {Set<string>} */
-    const changed = new Set();
+    /** @type {Map<string, string>} */
+    const changed = new Map();
     for (const message of messages) {
       if (message.type === 'all') {
         const here = new Set(message.places.map((place) => place.id));
@@ -106,7 +106,7 @@ export class Ledger {
     return Object.hasOwn(this.rules, state) ? this.rules[state] : { ...this.rules.working, label: wordsFor(state) };
   }
 
-  /** @param {import('./messages.js').KnownPlace} message @param {Set<string>} changed @param {boolean} old */
+  /** @param {import('./messages.js').KnownPlace} message @param {Map<string, string>} changed @param {boolean} old */
   #place(message, changed, old) {
     const { type, crew, ...fields } = message;
     const before = this.places.get(fields.id);
@@ -129,16 +129,17 @@ export class Ledger {
       if (!old) this.#tell(rule.label.toLowerCase(), place.id, state);
       if (rule.keeps) this.#keep(place);
     }
-    if (!before || lookOf(before) !== lookOf(place)) changed.add(place.id);
+    if (!before || lookOf(before) !== lookOf(place)) changed.set(place.id, state);
   }
 
-  /** @param {{ id: string, state?: string, name?: string }} message @param {Set<string>} changed */
+  /** @param {{ id: string, state?: string, name?: string }} message @param {Map<string, string>} changed */
   #gone({ id, state, name }, changed) {
     const place = this.places.get(id);
     if (state && this.ruleFor(state).keeps && !place?.rule.keeps) this.#keep({ id, name: name ?? place?.name ?? id });
     if (!place) return;
     this.places.delete(id);
-    changed.add(id);
+    // Clearing a finished place doesn't undo its completion. An unanswered request, though, is gone.
+    changed.set(id, state ?? (place.rule.keeps ? place.state : 'gone'));
   }
 
   /** @param {import('./messages.js').KnownStat} message */

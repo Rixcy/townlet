@@ -3,9 +3,8 @@
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset=".github/hero/still.webp">
       <source media="(max-width: 600px)" type="image/avif" srcset=".github/hero/phone.avif">
-      <source media="(prefers-color-scheme: dark)" type="image/avif" srcset=".github/hero/night.avif">
-      <source type="image/avif" srcset=".github/hero/day.avif">
-      <img src=".github/hero/still.webp" width="100%" alt="TOWNLET as a harbour town. Every letter is a timber building on an island of its own. One has a crane, one a lighthouse and one a signal fire. Under it: A stream of JSON, as a tiny living town.">
+      <source type="image/avif" srcset=".github/hero/night.avif">
+      <img src=".github/hero/still.webp" width="100%" alt="Townlet: See what needs you from across the room. A signal fire lights up the harbour at night. Upgrade Postgres needs you.">
     </picture>
   </a>
 </p>
@@ -189,6 +188,25 @@ createTown('#town', {
 });
 ```
 
+## Hear when a place needs you
+
+Townlet is silent by default. Give `sounds` the URL of a short audio file for each state you want to hear. If you only want a bell when someone needs an answer, keep just `waiting`.
+
+```js
+const town = createTown('#town', {
+  sounds: {
+    waiting: '/sounds/bell.mp3',
+    done: '/sounds/chime.wav',
+    failed: '/sounds/buzz.mp3',
+  },
+});
+town.connect('/events');
+```
+
+**Click, tap or press a key on the page once** so the browser can play audio. Townlet skips earlier alerts, the first snapshot and the first second of catch-up after a start or reconnect. Serve the files from your site or a host that allows cross-origin requests.
+
+A sound plays when a place enters that state, even if the town is off screen or the picture is paused. Progress updates won't ring the bell again. If several places change in one update, you hear just the most urgent configured state (`waiting` before `failed` or `done`). For a custom state like `down`, use its own name in `sounds`.
+
 ## Make a world
 
 Five colours are enough:
@@ -272,6 +290,7 @@ const town = createTown('#town', {
   board: true,                // false leaves out the numbers
   motion: 'auto',             // 'full', 'still', or 'auto' to follow the system's reduced motion
   fps: 30,
+  sounds: { waiting: '/sounds/bell.mp3' }, // leave out for a silent town
   remember: 'my-town',        // a reload puts every place back on its own plot
   onSelect: (place) => {},    // someone picked a place, or null when they let go
 });
