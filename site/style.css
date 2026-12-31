@@ -71,7 +71,6 @@ header a { text-decoration: none; }
 header nav { display: flex; gap: clamp(0.9rem, 2vw, 1.8rem); white-space: nowrap; }
 header nav a { color: var(--muted); }
 header a:hover { color: var(--ink); text-decoration: underline; }
-.mark { font-size: 1.25rem; font-weight: 750; letter-spacing: -0.02em; }
 
 .press { display: inline-block; padding: 0.6em 1.1em; border-radius: 8px; background: var(--ink); color: var(--page); font-weight: 600; line-height: 1.3; text-decoration: none; }
 .press:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); }
@@ -84,11 +83,11 @@ header a:hover { color: var(--ink); text-decoration: underline; }
 header { position: absolute; z-index: 2; inset: 0 0 auto; }
 header nav { align-items: center; }
 header nav a, .hour { color: var(--ink); }
-.mark { display: flex; align-items: center; gap: 0.45em; }
-.mark svg { width: 1.5em; height: 1.5em; }
+.mark { width: 8.625rem; min-width: 0; }
+.mark:hover line { stroke: currentColor; }
 /* The light is on while somebody in town needs an answer. */
-.window { fill: #3f7f8f; transition: fill 0.6s; }
-.needed .window { fill: var(--waiting); filter: drop-shadow(0 0 3px var(--waiting)); }
+.mark svg { display: block; width: 100%; fill: #12364b; transition: fill 0.6s; }
+.needed .mark svg { fill: var(--waiting); --window-glow: drop-shadow(0 0 3px var(--waiting)); }
 .hour { display: flex; align-items: center; gap: 0.4em; padding: 0.3em 0.8em; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 8px; }
 .hour:hover { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .hour svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -307,6 +306,12 @@ footer p:last-child { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
   input, select, textarea { font-size: max(1em, 16px); }
 }
 
+@media (max-width: 700px) {
+  header nav { gap: 0.625rem; font-size: clamp(0.875rem, 4.25vw, 1rem); }
+  .hour span { display: none; }
+  .hour { padding: 0.45em; }
+}
+
 @media (max-width: 560px) {
   header nav a:is(:nth-child(1), :nth-child(4), :nth-child(5)) { display: none; }
   .key { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
@@ -314,8 +319,6 @@ footer p:last-child { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
   .key .plot { grid-row: 1 / 5; }
   .key h3 { margin-top: 0.3rem; }
   .view { height: 40rem; }
-  .hour span { display: none; }
-  .hour { padding: 0.45em; }
   .intro p { font-size: 1.0625rem; }
   .demo { display: flex; flex-direction: column; }
   .about:has(form[hidden]) { order: 1; padding-block: 0.9rem; border: 0; }

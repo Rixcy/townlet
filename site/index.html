@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="theme-color" content="#0b1530" />
 <script>try { document.documentElement.dataset.hour = localStorage.getItem('hour') ?? 'night'; } catch {}</script>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23ffc93c' d='M3 5h26v9H3z'/><path fill='%23fbf1dc' d='M11 14h10v15H11z'/><path fill='%23e2694a' d='M1 9 6 2h20l5 7z'/><path fill='%233f7f8f' d='M14 22h4v7h-4z'/></svg>" />
+<link rel="icon" href="townlet.svg" type="image/svg+xml" />
 <link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="style.css" />
 <script type="module" src="page.js"></script>
@@ -27,7 +27,13 @@
 <a class="skip" href="#prompt">Skip to the prompt</a>
 
 <header>
-  <a class="mark" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#ffc93c" d="M3 5h26v9H3z"/><path fill="#fbf1dc" d="M11 14h10v15H11z"/><path fill="#e2694a" d="M1 9 6 2h20l5 7z"/><path class="window" d="M13.5 18h5v5h-5z"/></svg>townlet</a>
+  <a class="mark" href="#top" aria-label="Townlet">
+    <svg viewBox="0 0 138 32" aria-hidden="true">
+      <use href="townlet.svg#house" />
+      <use href="townlet.svg#wordmark" x="40" y="6" />
+      <line x1="40" x2="138" y1="30" y2="30" />
+    </svg>
+  </a>
   <nav aria-label="Page">
     <a href="#states">States</a>
     <a href="#how">Set it up</a>
